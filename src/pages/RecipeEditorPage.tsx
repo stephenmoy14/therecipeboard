@@ -1,0 +1,253 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useAuth } from '../auth/AuthProvider'
+import { ingredientsToText, parseIngredients, parseSteps, parseTags } from '../lib/ingredients'
+import { getRecipe, ownerPhotos, saveRecipe, type GalleryItem } from '../lib/recipes'
+import type { RecipePhoto } from '../lib/types'
+import { useSignedUrls } from '../lib/useSignedUrls'
+
+function toInt(value: string): number | null {
+  const n = parseInt(value, 10)
+  return Number.isFinite(n) && n >= 0 ? n : null
+}
+
+export function RecipeEditorPage() {
+  const { id } = useParams()
+  const isNew = !id
+  const { user } = useAuth()
+  const navigate = useNavigate()
+
+  const [loading, setLoading] = useState(!isNew)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [fromPrivate, setFromPrivate] = useState(false)
+
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [sourceName, setSourceName] = useState('')
+  const [servings, setServings] = useState('')
+  const [prepMin, setPrepMin] = useState('')
+  const [cookMin, setCookMin] = useState('')
+  const [ingredientsText, setIngredientsText] = useState('')
+  const [stepsText, setStepsText] = useState('')
+  const [tagsText, setTagsText] = useState('')
+  const [isPublic, setIsPublic] = useState(false)
+  const [gallery, setGallery] = useState<GalleryItem[]>([])
+  const [removed, setRemoved] = useState<RecipePhoto[]>([])
+
+  const [saving, setSaving] = useState(false)
+  const [progress, setProgress] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!id || !user) return
+    getRecipe(id)
+      .then((r) => {
+        if (!r) return setLoadError('Recipe not found.')
+        if (r.owner_id !== user.id) return setLoadError('Only the owner can edit this recipe.')
+        setTitle(r.title)
+        setDescription(r.description ?? '')
+        setSourceName(r.source_name ?? '')
+        setServings(r.servings?.toString() ?? '')
+        setPrepMin(r.prep_min?.toString() ?? '')
+        setCookMin(r.cook_min?.toString() ?? '')
+        setIngredientsText(ingredientsToText(r.ingredients ?? []))
+        setStepsText((r.steps ?? []).map((s) => s.text).join('\n'))
+        setTagsText(r.tags.join(', '))
+        setIsPublic(r.visibility === 'public')
+        setFromPrivate(r.from_private)
+        setGallery(ownerPhotos(r).map((photo) => ({ kind: 'saved', photo })))
+      })
+      .catch((e: Error) => setLoadError(e.message))
+      .finally(() => setLoading(false))
+  }, [id, user])
+
+  // Free preview images when leaving the page.
+  const galleryRef = useRef(gallery)
+  galleryRef.current = gallery
+  useEffect(
+    () => () => {
+      for (const g of galleryRef.current) if (g.kind === 'new') URL.revokeObjectURL(g.previewUrl)
+    },
+    [],
+  )
+
+  const savedThumbs = useSignedUrls(
+    gallery.map((g) => (g.kind === 'saved' ? (g.photo.thumb_path ?? g.photo.storage_path) : null)),
+  )
+
+  function addFiles(files: FileList | null) {
+    if (!files) return
+    const added: GalleryItem[] = [...files]
+      .filter((f) => f.type.startsWith('image/'))
+      .map((file) => ({ kind: 'new', file, previewUrl: URL.createObjectURL(file), key: crypto.randomUUID() }))
+    setGallery((g) => [...g, ...added])
+    if (fileInput.current) fileInput.current.value = ''
+  }
+
+  function removeAt(index: number) {
+    const item = gallery[index]
+    if (item.kind === 'saved') setRemoved((r) => [...r, item.photo])
+    else URL.revokeObjectURL(item.previewUrl)
+    setGallery((g) => g.filter((_, i) => i !== index))
+  }
+
+  function move(index: number, delta: number) {
+    const target = index + delta
+    if (target < 0 || target >= gallery.length) return
+    setGallery((g) => {
+      const next = [...g]
+      ;[next[index], next[target]] = [next[target], next[index]]
+      return next
+    })
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!user) return
+    if (!title.trim()) return setError('Give the recipe a title.')
+    setSaving(true)
+    setError(null)
+    try {
+      const recipeId = await saveRecipe({
+        recipeId: id ?? null,
+        ownerId: user.id,
+        input: {
+          title: title.trim(),
+          description: description.trim() || null,
+          source_name: sourceName.trim() || null,
+          servings: toInt(servings) || null,
+          prep_min: toInt(prepMin),
+          cook_min: toInt(cookMin),
+          ingredients: parseIngredients(ingredientsText),
+          steps: parseSteps(stepsText),
+          tags: parseTags(tagsText),
+          visibility: isPublic && !fromPrivate ? 'public' : 'private',
+        },
+        gallery,
+        removed,
+        onProgress: setProgress,
+      })
+      navigate(`/recipes/${recipeId}`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+      setSaving(false)
+      setProgress(null)
+    }
+  }
+
+  if (loading) return <p className="muted page">Loading…</p>
+  if (loadError) return <section className="page"><p className="error">{loadError}</p></section>
+
+  return (
+    <section className="page editor">
+      <div className="page-header">
+        <h1>{isNew ? 'New recipe' : 'Edit recipe'}</h1>
+      </div>
+
+      <form onSubmit={submit} className="stack">
+        <label className="field">
+          <span>Title</span>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required
+            placeholder="Grandma's apple pie" />
+        </label>
+
+        <label className="field">
+          <span>Story or description</span>
+          <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)}
+            placeholder="Where it came from, when you make it, what makes it special" />
+        </label>
+
+        <div className="field-row">
+          <label className="field">
+            <span>From</span>
+            <input value={sourceName} onChange={(e) => setSourceName(e.target.value)} placeholder="Grandma" />
+          </label>
+          <label className="field small">
+            <span>Servings</span>
+            <input inputMode="numeric" value={servings} onChange={(e) => setServings(e.target.value)} placeholder="8" />
+          </label>
+          <label className="field small">
+            <span>Prep (min)</span>
+            <input inputMode="numeric" value={prepMin} onChange={(e) => setPrepMin(e.target.value)} placeholder="20" />
+          </label>
+          <label className="field small">
+            <span>Cook (min)</span>
+            <input inputMode="numeric" value={cookMin} onChange={(e) => setCookMin(e.target.value)} placeholder="45" />
+          </label>
+        </div>
+
+        <div className="field">
+          <span>Photos</span>
+          <div className="photo-strip">
+            {gallery.map((item, i) => {
+              const src = item.kind === 'new'
+                ? item.previewUrl
+                : savedThumbs[item.photo.thumb_path ?? item.photo.storage_path]
+              return (
+                <div key={item.kind === 'new' ? item.key : item.photo.id} className="photo-tile">
+                  {src ? <img src={src} alt="" /> : <span className="photo-tile-empty" />}
+                  {i === 0 && <span className="badge badge-on-photo">Cover</span>}
+                  <div className="photo-tile-actions">
+                    <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move left">←</button>
+                    <button type="button" onClick={() => removeAt(i)} aria-label="Remove photo">✕</button>
+                    <button type="button" onClick={() => move(i, 1)} disabled={i === gallery.length - 1} aria-label="Move right">→</button>
+                  </div>
+                </div>
+              )
+            })}
+            <button type="button" className="photo-add" onClick={() => fileInput.current?.click()}>
+              + Add photos
+            </button>
+          </div>
+          <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => addFiles(e.target.files)} />
+          <span className="hint">The first photo is the cover. Photos are resized before upload.</span>
+        </div>
+
+        <label className="field">
+          <span>Ingredients</span>
+          <textarea rows={10} value={ingredientsText} onChange={(e) => setIngredientsText(e.target.value)}
+            placeholder={'Crust:\n2 1/2 cups flour\n1 cup cold butter, cubed\n\nFilling:\n6 apples, sliced\n3/4 cup sugar'} />
+          <span className="hint">One per line. Start a section with a line ending in a colon, like “Crust:”.</span>
+        </label>
+
+        <label className="field">
+          <span>Steps</span>
+          <textarea rows={10} value={stepsText} onChange={(e) => setStepsText(e.target.value)}
+            placeholder={'Heat the oven to 425°F.\nMix the flour and butter until crumbly.\n…'} />
+          <span className="hint">One step per line. Numbers are added for you.</span>
+        </label>
+
+        <label className="field">
+          <span>Tags</span>
+          <input value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="dessert, thanksgiving, pie" />
+          <span className="hint">Separate with commas.</span>
+        </label>
+
+        <label className={`toggle ${fromPrivate ? 'disabled' : ''}`}>
+          <input type="checkbox" checked={isPublic && !fromPrivate} disabled={fromPrivate}
+            onChange={(e) => setIsPublic(e.target.checked)} />
+          <span>
+            <strong>Public</strong>
+            <span className="muted block">
+              {fromPrivate
+                ? 'This is a copy of a private family recipe, so it stays private.'
+                : isPublic
+                  ? 'Anyone can find this recipe in Explore.'
+                  : 'Only you, and members of cookbooks you add it to, can see it.'}
+            </span>
+          </span>
+        </label>
+
+        {error && <p className="error">{error}</p>}
+
+        <div className="row">
+          <button className="btn btn-primary" disabled={saving}>
+            {saving ? (progress ?? 'Saving…') : isNew ? 'Save recipe' : 'Save changes'}
+          </button>
+          <Link to={isNew ? '/' : `/recipes/${id}`} className="btn">Cancel</Link>
+        </div>
+      </form>
+    </section>
+  )
+}

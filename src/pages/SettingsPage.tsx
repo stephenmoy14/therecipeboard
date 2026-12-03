@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
-import { supabase } from '../lib/supabase'
+import { db } from '../lib/supabase'
 import { Avatar } from '../components/Avatar'
 
 export function SettingsPage() {
@@ -29,7 +29,7 @@ export function SettingsPage() {
     e.preventDefault()
     setSaving(true)
     setMessage(null)
-    const { error } = await supabase
+    const { error } = await db
       .from('profiles')
       .update({ display_name: displayName.trim(), bio: bio.trim() || null, is_public: isPublic })
       .eq('user_id', user!.id)

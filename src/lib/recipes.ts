@@ -1,0 +1,119 @@
+import { db } from './supabase'
+import { removePhotoFiles, uploadRecipePhoto } from './photos'
+import type { ProfileCard, Recipe, RecipeInput, RecipePhoto, RecipeWithPhotos } from './types'
+
+export function ownerPhotos(recipe: { recipe_photos?: RecipePhoto[] }): RecipePhoto[] {
+  return (recipe.recipe_photos ?? [])
+    .filter((p) => p.kind === 'owner')
+    .sort((a, b) => a.position - b.position)
+}
+
+export function totalMinutes(r: Pick<Recipe, 'prep_min' | 'cook_min'>): number | null {
+  const total = (r.prep_min ?? 0) + (r.cook_min ?? 0)
+  return total > 0 ? total : null
+}
+
+export function formatMinutes(min: number | null): string | null {
+  if (!min) return null
+  if (min < 60) return `${min} min`
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  return m ? `${h} hr ${m} min` : `${h} hr`
+}
+
+export async function listMyRecipes(userId: string): Promise<RecipeWithPhotos[]> {
+  const { data, error } = await db
+    .from('recipes')
+    .select('*, recipe_photos(*)')
+    .eq('owner_id', userId)
+    .order('updated_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as RecipeWithPhotos[]
+}
+
+export async function getRecipe(id: string): Promise<RecipeWithPhotos | null> {
+  const { data, error } = await db
+    .from('recipes')
+    .select('*, recipe_photos(*)')
+    .eq('id', id)
+    .maybeSingle()
+  if (error) throw error
+  return data as RecipeWithPhotos | null
+}
+
+export async function getProfileCards(userIds: string[]): Promise<Record<string, ProfileCard>> {
+  const ids = [...new Set(userIds.filter(Boolean))]
+  if (!ids.length) return {}
+  const { data, error } = await db.from('profile_cards').select('*').in('user_id', ids)
+  if (error) throw error
+  return Object.fromEntries(((data ?? []) as ProfileCard[]).map((p) => [p.user_id, p]))
+}
+
+// The editor's view of the gallery: photos already saved, plus files to upload.
+export type GalleryItem =
+  | { kind: 'saved'; photo: RecipePhoto }
+  | { kind: 'new'; file: File; previewUrl: string; key: string }
+
+export async function saveRecipe(opts: {
+  recipeId: string | null
+  ownerId: string
+  input: RecipeInput
+  gallery: GalleryItem[]
+  removed: RecipePhoto[]
+  onProgress?: (message: string) => void
+}): Promise<string> {
+  const { ownerId, input, gallery, removed, onProgress } = opts
+  let recipeId = opts.recipeId
+
+  if (recipeId) {
+    const { error } = await db.from('recipes').update(input).eq('id', recipeId)
+    if (error) throw error
+  } else {
+    const { data, error } = await db
+      .from('recipes')
+      .insert({ ...input, owner_id: ownerId })
+      .select('id')
+      .single()
+    if (error) throw error
+    recipeId = (data as { id: string }).id
+  }
+
+  if (removed.length) {
+    const { error } = await db.from('recipe_photos').delete().in('id', removed.map((p) => p.id))
+    if (error) throw error
+    await removePhotoFiles(removed.flatMap((p) => [p.storage_path, p.thumb_path]))
+  }
+
+  const newCount = gallery.filter((g) => g.kind === 'new').length
+  let uploaded = 0
+  for (let position = 0; position < gallery.length; position++) {
+    const item = gallery[position]
+    if (item.kind === 'saved') {
+      if (item.photo.position !== position) {
+        const { error } = await db.from('recipe_photos').update({ position }).eq('id', item.photo.id)
+        if (error) throw error
+      }
+    } else {
+      uploaded++
+      onProgress?.(`Uploading photo ${uploaded} of ${newCount}…`)
+      const paths = await uploadRecipePhoto(recipeId, item.file)
+      const { error } = await db
+        .from('recipe_photos')
+        .insert({ recipe_id: recipeId, ...paths, position, kind: 'owner' })
+      if (error) {
+        await removePhotoFiles([paths.storage_path, paths.thumb_path])
+        throw error
+      }
+    }
+  }
+
+  return recipeId
+}
+
+export async function deleteRecipe(recipe: RecipeWithPhotos): Promise<void> {
+  // Files first: the storage delete rule checks that you own the recipe, which
+  // can't be checked once the recipe row is gone.
+  await removePhotoFiles((recipe.recipe_photos ?? []).flatMap((p) => [p.storage_path, p.thumb_path]))
+  const { error } = await db.from('recipes').delete().eq('id', recipe.id)
+  if (error) throw error
+}

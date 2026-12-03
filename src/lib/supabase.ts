@@ -7,8 +7,9 @@ if (!url || !key) {
   throw new Error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_KEY. Copy .env.example to .env.local.')
 }
 
-// Every query goes to the `recipes` schema (the poker tracker uses `public`).
+// Auth and storage go through `supabase`; table queries go through `db`,
+// which targets the `recipes` schema (the poker tracker uses `public`).
 export const supabase = createClient(url, key, {
-  db: { schema: 'recipes' },
   auth: { flowType: 'pkce' },
 })
+export const db = supabase.schema('recipes')

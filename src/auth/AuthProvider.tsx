@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
-import { supabase } from '../lib/supabase'
+import { db, supabase } from '../lib/supabase'
 import type { Profile } from '../lib/types'
 
 type AuthState = {
@@ -27,7 +27,7 @@ async function ensureProfile(user: User): Promise<ProfileResult> {
     user.email?.split('@')[0] ??
     ''
 
-  const { error: insertError } = await supabase
+  const { error: insertError } = await db
     .from('profiles')
     .upsert(
       {
@@ -39,7 +39,7 @@ async function ensureProfile(user: User): Promise<ProfileResult> {
     )
   if (insertError) console.error('Could not create profile', insertError)
 
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('profiles')
     .select('*')
     .eq('user_id', user.id)
