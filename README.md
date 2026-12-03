@@ -43,6 +43,7 @@ All tables live in the `recipes` schema, inside the same Supabase project as the
   Apply new files in order (SQL Editor, or `supabase db push`); each one runs once.
 - `supabase/rls-tests/rls_test.sql` — access-rule tests; runs in a transaction and rolls back
 - `supabase/rls-tests/feature_test.sql` — recipe history, meal plan and account deletion
+- `supabase/rls-tests/moderation_test.sql` — reports, admin tools, 24-hour rule, imported photos
 
 ### Run the tests
 
@@ -62,11 +63,14 @@ psql -d recipes_test -f supabase/rls-tests/supabase_stubs.sql
 for f in supabase/migrations/*.sql; do psql -d recipes_test -f "$f"; done
 psql -d recipes_test -f supabase/rls-tests/rls_test.sql
 psql -d recipes_test -f supabase/rls-tests/feature_test.sql
+psql -d recipes_test -f supabase/rls-tests/moderation_test.sql
 ```
 
 Each run ends with `ALL_TESTS_PASSED`, or stops at the first `FAIL`.
 
 ### After applying to the hosted project
+
+0. Make yourself an admin (once): `insert into recipes.admins (user_id) select id from auth.users where email = '<your email>';`
 
 1. Project Settings → API → add `recipes` to **Exposed schemas**.
 2. Authentication → URL Configuration → add `https://therecipeboard.vercel.app` (and `http://localhost:5173`) to the redirect URLs.

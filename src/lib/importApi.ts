@@ -32,7 +32,7 @@ async function dataUrlToFile(dataUrl: string, name: string): Promise<File> {
 
 export async function importFromUrl(url: string): Promise<RecipeDraft> {
   const { image, ...draft } = await callApi<ServerDraft>('/api/import-url', { url })
-  return { ...draft, images: image ? [await dataUrlToFile(image, 'imported.jpg')] : [] }
+  return { ...draft, images: image ? [await dataUrlToFile(image, 'imported.jpg')] : [], imagesFromWebsite: true }
 }
 
 // Phone photos are big; shrink before sending (the server limit is ~4.5 MB).

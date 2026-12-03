@@ -77,7 +77,11 @@ export async function getProfileCards(userIds: string[]): Promise<Record<string,
 // The editor's view of the gallery: photos already saved, plus files to upload.
 export type GalleryItem =
   | { kind: 'saved'; photo: RecipePhoto }
-  | { kind: 'new'; file: File; previewUrl: string; key: string }
+  | { kind: 'new'; file: File; previewUrl: string; key: string; imported?: boolean }
+
+export function galleryHasImported(gallery: GalleryItem[]): boolean {
+  return gallery.some((g) => (g.kind === 'new' ? !!g.imported : g.photo.imported))
+}
 
 export async function saveRecipe(opts: {
   recipeId: string | null
@@ -85,10 +89,19 @@ export async function saveRecipe(opts: {
   input: RecipeInput
   gallery: GalleryItem[]
   removed: RecipePhoto[]
+  importedFrom?: string | null
   onProgress?: (message: string) => void
 }): Promise<string> {
   const { ownerId, input, gallery, removed, onProgress } = opts
   let recipeId = opts.recipeId
+
+  // Removed photos go first: a recipe can't turn public while it still has
+  // photos imported from another website.
+  if (recipeId && removed.length) {
+    const { error } = await db.from('recipe_photos').delete().in('id', removed.map((p) => p.id))
+    if (error) throw error
+    await removePhotoFiles(removed.flatMap((p) => [p.storage_path, p.thumb_path]))
+  }
 
   if (recipeId) {
     const { error } = await db.from('recipes').update(input).eq('id', recipeId)
@@ -96,17 +109,11 @@ export async function saveRecipe(opts: {
   } else {
     const { data, error } = await db
       .from('recipes')
-      .insert({ ...input, owner_id: ownerId })
+      .insert({ ...input, owner_id: ownerId, imported_from: opts.importedFrom ?? null })
       .select('id')
       .single()
     if (error) throw error
     recipeId = (data as { id: string }).id
-  }
-
-  if (removed.length) {
-    const { error } = await db.from('recipe_photos').delete().in('id', removed.map((p) => p.id))
-    if (error) throw error
-    await removePhotoFiles(removed.flatMap((p) => [p.storage_path, p.thumb_path]))
   }
 
   const newCount = gallery.filter((g) => g.kind === 'new').length
@@ -124,7 +131,7 @@ export async function saveRecipe(opts: {
       const paths = await uploadRecipePhoto(recipeId, item.file)
       const { error } = await db
         .from('recipe_photos')
-        .insert({ recipe_id: recipeId, ...paths, position, kind: 'owner' })
+        .insert({ recipe_id: recipeId, ...paths, position, kind: 'owner', imported: !!item.imported })
       if (error) {
         await removePhotoFiles([paths.storage_path, paths.thumb_path])
         throw error
@@ -168,7 +175,7 @@ export async function copyRecipe(source: RecipeWithPhotos): Promise<string> {
       }
       const { error: rowError } = await db
         .from('recipe_photos')
-        .insert({ recipe_id: newId, ...copied, position, kind: 'owner' })
+        .insert({ recipe_id: newId, ...copied, position, kind: 'owner', imported: photo.imported })
       if (rowError) throw rowError
     } catch (e) {
       // A missing photo shouldn't lose the copy; the text is already saved.

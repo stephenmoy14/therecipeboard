@@ -5,6 +5,7 @@ import { Layout } from './components/Layout'
 import { PublicLayout } from './components/PublicLayout'
 import { Toaster } from './components/Toast'
 import { CookbooksProvider } from './lib/CookbooksProvider'
+import { AdminPage } from './pages/AdminPage'
 import { AllRecipesPage } from './pages/AllRecipesPage'
 import { CookbookPage } from './pages/CookbookPage'
 import { CookbooksPage } from './pages/CookbooksPage'
@@ -75,6 +76,7 @@ function AppRoutes() {
             <Route path="recipes/:id/edit" element={<RecipeEditorPage />} />
             <Route path="recipes/:id/history" element={<RecipeHistoryPage />} />
             <Route path="settings" element={<SettingsPage />} />
+            <Route path="admin" element={<AdminPage />} />
             <Route path="*" element={<Placeholder title="Not found" note="That page doesn't exist." />} />
           </Route>
         ) : (

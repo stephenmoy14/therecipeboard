@@ -29,6 +29,7 @@ export type RecipePhoto = {
   position: number
   uploaded_by: string
   kind: 'owner' | 'made_this'
+  imported: boolean // brought in from another website; can't be public
   created_at: string
 }
 
@@ -48,6 +49,7 @@ export type Recipe = {
   forked_from_id: string | null
   original_author_id: string | null
   from_private: boolean
+  imported_from: string | null
   created_at: string
   updated_at: string
 }

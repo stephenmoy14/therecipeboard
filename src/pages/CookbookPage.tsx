@@ -6,6 +6,8 @@ import { Avatar } from '../components/Avatar'
 import { MembersModal } from '../components/MembersModal'
 import { Modal } from '../components/Modal'
 import { PublicToggleModal } from '../components/PublicToggleModal'
+import { ReportButton } from '../components/ReportButton'
+import { adminUnpublish, useIsAdmin } from '../lib/moderation'
 import { RecipeCard, coverThumbPath } from '../components/RecipeCard'
 import { toast } from '../components/Toast'
 import {
@@ -30,6 +32,7 @@ export function CookbookPage() {
   const [editing, setEditing] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [togglingPublic, setTogglingPublic] = useState(false)
+  const isAdmin = useIsAdmin()
 
   const load = useCallback(async () => {
     if (!id) return
@@ -146,6 +149,19 @@ export function CookbookPage() {
           )}
           {canManage(role) && <button className="btn" onClick={() => setEditing(true)}>Edit</button>}
           {role === 'owner' && <button className="btn btn-danger" onClick={onDelete}>Delete</button>}
+          {user && !role && cookbook.is_public && <ReportButton type="cookbook" id={cookbook.id} className="btn" />}
+          {isAdmin && role !== 'owner' && cookbook.is_public && (
+            <button className="btn btn-danger" onClick={async () => {
+              if (!confirm('Make this cookbook private? Its members keep it.')) return
+              try {
+                await adminUnpublish('cookbook', cookbook.id)
+                toast('Made private')
+                await load()
+              } catch (e) {
+                toast(e instanceof Error ? e.message : String(e), 'error')
+              }
+            }}>Make private (admin)</button>
+          )}
         </div>
       </header>
 

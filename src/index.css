@@ -319,6 +319,16 @@ a.plan-title:hover { color: var(--accent); }
 .danger-zone h2 { font-size: 1.2rem; margin-bottom: 4px; }
 .danger-zone p { margin: 0 0 12px; }
 
+/* Moderation */
+.badge-bottom { top: auto; bottom: 38px; }
+.stack-tight { display: flex; flex-direction: column; gap: 8px; }
+.report-list { list-style: none; padding: 0; margin: 16px 0; display: flex; flex-direction: column; gap: 12px; }
+.report { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.report-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.report-photo { width: 160px; height: 120px; object-fit: cover; border-radius: 8px; }
+.report-reasons { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.report-details { margin: 2px 0 0; white-space: pre-line; }
+
 /* Recipe history */
 .page.narrow-wide { max-width: 820px; }
 .history { list-style: none; padding: 0; margin: 20px 0 0; display: flex; flex-direction: column; gap: 10px; }

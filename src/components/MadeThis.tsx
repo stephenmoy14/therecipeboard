@@ -7,6 +7,7 @@ import type { ProfileCard, RecipePhoto, RecipeWithPhotos } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
 import { Avatar } from './Avatar'
 import { Modal } from './Modal'
+import { ReportButton } from './ReportButton'
 import { toast } from './Toast'
 
 // "I made this": photos from anyone who can see the recipe, shown apart from
@@ -103,11 +104,10 @@ export function MadeThis({ recipe, onChanged }: { recipe: RecipeWithPhotos; onCh
         <Modal title={`Made by ${people[viewing.uploaded_by]?.display_name ?? 'someone'}`} onClose={() => setViewing(null)} wide>
           {urls[viewing.storage_path] && <img className="made-full" src={urls[viewing.storage_path]} alt="" />}
           <p className="muted hint">{new Date(viewing.created_at).toLocaleDateString()}</p>
-          {canDelete(viewing) && (
-            <div className="modal-actions">
-              <button className="btn btn-danger" onClick={() => remove(viewing)}>Delete photo</button>
-            </div>
-          )}
+          <div className="modal-actions">
+            {user && viewing.uploaded_by !== user.id && <ReportButton type="photo" id={viewing.id} className="btn" />}
+            {canDelete(viewing) && <button className="btn btn-danger" onClick={() => remove(viewing)}>Delete photo</button>}
+          </div>
         </Modal>
       )}
     </section>

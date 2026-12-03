@@ -7,6 +7,7 @@ import { useCookbooks } from '../lib/CookbooksProvider'
 import { Avatar } from './Avatar'
 import { RECIPE_DRAG_TYPE, type DraggedRecipe } from './RecipeCard'
 import { toast } from './Toast'
+import { useIsAdmin } from '../lib/moderation'
 
 const nav = [
   { to: '/', label: 'All Recipes', end: true },
@@ -20,6 +21,7 @@ const nav = [
 export function Layout() {
   const { user, profile, signOut } = useAuth()
   const { cookbooks, refresh } = useCookbooks()
+  const isAdmin = useIsAdmin()
   const [dropTarget, setDropTarget] = useState<string | null>(null)
 
   async function dropOn(cookbook: CookbookSummary, e: DragEvent) {
@@ -109,6 +111,7 @@ export function Layout() {
             <Avatar name={profile?.display_name ?? ''} url={profile?.avatar_url} size={28} />
             <span>{profile?.display_name || 'Settings'}</span>
           </NavLink>
+          {isAdmin && <NavLink to="/admin" className="nav-link">Reports</NavLink>}
           <button className="link-btn" onClick={signOut}>Sign out</button>
         </div>
       </aside>

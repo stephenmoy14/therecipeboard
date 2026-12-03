@@ -21,6 +21,9 @@ export function TermsPage() {
       <p>
         Don't post anything illegal, hateful, harassing or spammy, and don't try to access other
         people's private recipes or break the service. We may remove content or accounts that do.
+        Don't post other people's photos or writing as your own; recipes imported from websites keep their photos
+        private for that reason. New accounts can share publicly after their first day. If you see something that
+        breaks these rules, use Report.
       </p>
 
       <h2>No guarantees</h2>

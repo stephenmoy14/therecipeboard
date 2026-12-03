@@ -14,6 +14,7 @@ export type RecipeDraft = {
   steps: string[]
   tags?: string[]
   images?: File[]
+  imagesFromWebsite?: boolean // photos came from someone else's site
 }
 
 const INGREDIENT_HEAD = /^(ingredients?|what you('| wi)?ll need|you('| wi)?ll need|shopping list)\b[:\s]*$/i

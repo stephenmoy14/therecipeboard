@@ -9,6 +9,7 @@ import { useCookbooks } from '../lib/CookbooksProvider'
 import type { ProfileCard, Recipe } from '../lib/types'
 import { Avatar } from './Avatar'
 import { SignInPrompt } from './PublicLayout'
+import { ReportButton } from './ReportButton'
 import { toast } from './Toast'
 
 // Which discussions you can see for this recipe: each cookbook of yours that
@@ -181,10 +182,11 @@ function ThreadView({ recipe, thread }: { recipe: Recipe; thread: Thread }) {
                 ) : (
                   <p className="comment-body">{c.body}</p>
                 )}
-                {editingId !== c.id && (mine || recipe.owner_id === userId) && (
+                {editingId !== c.id && userId && (
                   <div className="comment-actions">
                     {mine && <button className="link-btn" onClick={() => { setEditingId(c.id); setEditBody(c.body) }}>Edit</button>}
-                    <button className="link-btn" onClick={() => remove(c)}>Delete</button>
+                    {(mine || recipe.owner_id === userId) && <button className="link-btn" onClick={() => remove(c)}>Delete</button>}
+                    {!mine && <ReportButton type="comment" id={c.id} />}
                   </div>
                 )}
               </div>

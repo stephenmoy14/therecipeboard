@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { ingredientsToText, parseIngredients, parseSteps, parseTags } from '../lib/ingredients'
 import type { RecipeDraft } from '../lib/importText'
-import { getRecipe, ownerPhotos, saveRecipe, type GalleryItem } from '../lib/recipes'
+import { galleryHasImported, getRecipe, ownerPhotos, saveRecipe, type GalleryItem } from '../lib/recipes'
 import type { RecipePhoto } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
 
@@ -21,6 +21,7 @@ export function RecipeEditorPage() {
   const [loading, setLoading] = useState(!isNew)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [fromPrivate, setFromPrivate] = useState(false)
+  const [importedFrom, setImportedFrom] = useState<string | null>(null)
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -55,8 +56,9 @@ export function RecipeEditorPage() {
     setIngredientsText((draft.ingredients ?? []).join('\n'))
     setStepsText((draft.steps ?? []).join('\n'))
     setTagsText((draft.tags ?? []).join(', '))
+    setImportedFrom(draft.source_url ?? null)
     setGallery((draft.images ?? []).map((file) => ({
-      kind: 'new', file, previewUrl: URL.createObjectURL(file), key: crypto.randomUUID(),
+      kind: 'new', file, previewUrl: URL.createObjectURL(file), key: crypto.randomUUID(), imported: !!draft.imagesFromWebsite,
     })))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNew, location.key])
@@ -78,6 +80,7 @@ export function RecipeEditorPage() {
         setTagsText(r.tags.join(', '))
         setIsPublic(r.visibility === 'public')
         setFromPrivate(r.from_private)
+        setImportedFrom(r.imported_from)
         setGallery(ownerPhotos(r).map((photo) => ({ kind: 'saved', photo })))
       })
       .catch((e: Error) => setLoadError(e.message))
@@ -144,10 +147,11 @@ export function RecipeEditorPage() {
           ingredients: parseIngredients(ingredientsText),
           steps: parseSteps(stepsText),
           tags: parseTags(tagsText),
-          visibility: isPublic && !fromPrivate ? 'public' : 'private',
+          visibility: isPublic && !fromPrivate && !hasImportedPhotos ? 'public' : 'private',
         },
         gallery,
         removed,
+        importedFrom,
         onProgress: setProgress,
       })
       navigate(`/recipes/${recipeId}`)
@@ -157,6 +161,10 @@ export function RecipeEditorPage() {
       setProgress(null)
     }
   }
+
+  const hasImportedPhotos = galleryHasImported(gallery)
+  let importedSite = ''
+  try { importedSite = importedFrom ? new URL(importedFrom).hostname.replace(/^www\./, '') : '' } catch { /* not a URL */ }
 
   if (loading) return <p className="muted page">Loading…</p>
   if (loadError) return <section className="page"><p className="error">{loadError}</p></section>
@@ -211,6 +219,9 @@ export function RecipeEditorPage() {
                 <div key={item.kind === 'new' ? item.key : item.photo.id} className="photo-tile">
                   {src ? <img src={src} alt="" /> : <span className="photo-tile-empty" />}
                   {i === 0 && <span className="badge badge-on-photo">Cover</span>}
+                  {(item.kind === 'new' ? item.imported : item.photo.imported) && (
+                    <span className="badge badge-on-photo badge-bottom" title="From another website; stays private">From website</span>
+                  )}
                   <div className="photo-tile-actions">
                     <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move left">←</button>
                     <button type="button" onClick={() => removeAt(i)} aria-label="Remove photo">✕</button>
@@ -247,20 +258,28 @@ export function RecipeEditorPage() {
           <span className="hint">Separate with commas.</span>
         </label>
 
-        <label className={`toggle ${fromPrivate ? 'disabled' : ''}`}>
-          <input type="checkbox" checked={isPublic && !fromPrivate} disabled={fromPrivate}
+        <label className={`toggle ${fromPrivate || hasImportedPhotos ? 'disabled' : ''}`}>
+          <input type="checkbox" checked={isPublic && !fromPrivate && !hasImportedPhotos} disabled={fromPrivate || hasImportedPhotos}
             onChange={(e) => setIsPublic(e.target.checked)} />
           <span>
             <strong>Public</strong>
             <span className="muted block">
               {fromPrivate
                 ? 'This is a copy of a private family recipe, so it stays private.'
-                : isPublic
-                  ? 'Anyone can find this recipe in Explore.'
-                  : 'Only you, and members of cookbooks you add it to, can see it.'}
+                : hasImportedPhotos
+                  ? `Photos marked “From website” belong to ${importedSite || 'that site'}. Remove them (and add your own) to make this public.`
+                  : isPublic
+                    ? 'Anyone can find this recipe in Explore.'
+                    : 'Only you, and members of cookbooks you add it to, can see it.'}
             </span>
           </span>
         </label>
+        {importedFrom && isPublic && !hasImportedPhotos && !fromPrivate && (
+          <p className="notice">
+            This recipe was imported from {importedSite || 'another website'}. Before sharing it publicly, rewrite the
+            story and steps in your own words — the ingredient list is fine to keep.
+          </p>
+        )}
 
         {error && <p className="error">{error}</p>}
 

@@ -8,6 +8,9 @@ import { Comments } from '../components/Comments'
 import { LikeSaveButtons } from '../components/LikeSaveButtons'
 import { MadeThis } from '../components/MadeThis'
 import { MakeCopyButton } from '../components/MakeCopyButton'
+import { ReportButton } from '../components/ReportButton'
+import { toast } from '../components/Toast'
+import { adminUnpublish, useIsAdmin } from '../lib/moderation'
 import { SignInPrompt } from '../components/PublicLayout'
 import { scaledText } from '../lib/ingredients'
 import { deleteRecipe, formatMinutes, getProfileCards, getRecipe, ownerPhotos, totalMinutes } from '../lib/recipes'
@@ -28,6 +31,7 @@ export function RecipePage() {
   const [multiplier, setMultiplier] = useState(1)
   const [checked, setChecked] = useState<Set<number>>(new Set())
   const [activePhoto, setActivePhoto] = useState(0)
+  const isAdmin = useIsAdmin()
 
   async function reloadPhotos() {
     if (!id) return
@@ -157,6 +161,19 @@ export function RecipePage() {
           <AddToPlanButton recipe={recipe} />
           {user && !isOwner && <MakeCopyButton recipe={recipe} owner={owner} />}
           {!user && <SignInPrompt>Sign in to save or make a copy</SignInPrompt>}
+          {user && !isOwner && recipe.visibility === 'public' && <ReportButton type="recipe" id={recipe.id} className="btn" />}
+          {isAdmin && !isOwner && recipe.visibility === 'public' && (
+            <button className="btn btn-danger" onClick={async () => {
+              if (!confirm('Make this recipe private? The owner keeps it.')) return
+              try {
+                await adminUnpublish('recipe', recipe.id)
+                toast('Made private')
+                navigate('/admin')
+              } catch (e) {
+                toast(e instanceof Error ? e.message : String(e), 'error')
+              }
+            }}>Make private (admin)</button>
+          )}
           {isOwner && (
             <>
               <Link to={`/recipes/${recipe.id}/edit`} className="btn">Edit</Link>
