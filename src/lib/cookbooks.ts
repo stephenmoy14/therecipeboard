@@ -31,7 +31,10 @@ export type CookbookLink = {
 export type CookbookDetail = {
   cookbook: Cookbook
   role: Role | null
+  // Only members see who the members are; visitors get the owner and a count.
   members: { user_id: string; role: Role; card?: ProfileCard }[]
+  memberCount: number
+  owner?: ProfileCard
   links: CookbookLink[]
 }
 
@@ -97,30 +100,37 @@ export async function listMyCookbooks(userId: string): Promise<CookbookSummary[]
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
-export async function getCookbook(id: string, userId: string): Promise<CookbookDetail | null> {
-  const [cb, members, links] = await Promise.all([
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export async function getCookbook(id: string, userId: string | null): Promise<CookbookDetail | null> {
+  if (!UUID.test(id)) return null
+  const [cb, members, links, count] = await Promise.all([
     db.from('cookbooks').select('*').eq('id', id).maybeSingle(),
     db.from('cookbook_members').select('user_id, role').eq('cookbook_id', id),
     db
       .from('cookbook_recipes')
       .select('id, recipe_id, added_by, position, created_at, recipes(*, recipe_photos(*))')
       .eq('cookbook_id', id),
+    db.rpc('cookbook_member_count', { p_cookbook_id: id }),
   ])
   if (cb.error) throw cb.error
   if (!cb.data) return null
   if (members.error) throw members.error
   if (links.error) throw links.error
+  const cookbook = cb.data as Cookbook
 
   const memberRows = (members.data ?? []) as { user_id: string; role: Role }[]
-  const cards = await getProfileCards(memberRows.map((m) => m.user_id))
+  const cards = await getProfileCards([...memberRows.map((m) => m.user_id), cookbook.owner_id])
   const order: Role[] = ['owner', 'co_owner', 'contributor', 'viewer']
 
   return {
-    cookbook: cb.data as Cookbook,
-    role: memberRows.find((m) => m.user_id === userId)?.role ?? null,
+    cookbook,
+    role: userId ? (memberRows.find((m) => m.user_id === userId)?.role ?? null) : null,
     members: memberRows
       .map((m) => ({ ...m, card: cards[m.user_id] }))
       .sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role)),
+    memberCount: count.error ? memberRows.length : Number(count.data ?? memberRows.length),
+    owner: cards[cookbook.owner_id],
     links: sortLinks((links.data ?? []) as unknown as CookbookLink[]),
   }
 }

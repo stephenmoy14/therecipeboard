@@ -5,6 +5,7 @@ import { AddRecipesModal } from '../components/AddRecipesModal'
 import { Avatar } from '../components/Avatar'
 import { MembersModal } from '../components/MembersModal'
 import { Modal } from '../components/Modal'
+import { PublicToggleModal } from '../components/PublicToggleModal'
 import { RecipeCard, coverThumbPath } from '../components/RecipeCard'
 import { toast } from '../components/Toast'
 import {
@@ -28,14 +29,15 @@ export function CookbookPage() {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(false)
   const [sharing, setSharing] = useState(false)
+  const [togglingPublic, setTogglingPublic] = useState(false)
 
   const load = useCallback(async () => {
-    if (!id || !user) return
+    if (!id) return
     try {
-      const d = await getCookbook(id, user.id)
+      const d = await getCookbook(id, user?.id ?? null)
       setDetail(d)
       if (d) {
-        const ownerIds = d.links.map((l) => l.recipes?.owner_id).filter((x): x is string => !!x && x !== user.id)
+        const ownerIds = d.links.map((l) => l.recipes?.owner_id).filter((x): x is string => !!x && x !== user?.id)
         if (ownerIds.length) setOwners(await getProfileCards(ownerIds))
       }
     } catch (e) {
@@ -57,18 +59,18 @@ export function CookbookPage() {
 
   if (error) return <section className="page"><p className="error">{error}</p></section>
   if (detail === undefined) return <p className="muted page">Loading…</p>
-  if (detail === null || !user) {
+  if (detail === null) {
     return (
       <section className="page">
         <h1>Cookbook not available</h1>
-        <p className="muted">It may have been deleted, or you're not a member.</p>
-        <Link to="/cookbooks" className="btn">Back to cookbooks</Link>
+        <p className="muted">It may have been deleted or made private, or you're not a member.</p>
+        <Link to={user ? '/cookbooks' : '/explore'} className="btn">{user ? 'Back to cookbooks' : 'Browse Explore'}</Link>
       </section>
     )
   }
 
-  const { cookbook, role, members, links } = detail
-  const userId = user.id
+  const { cookbook, role, members, links, memberCount, owner } = detail
+  const userId = user?.id ?? ''
 
   async function remove(link: CookbookLink) {
     try {
@@ -98,24 +100,49 @@ export function CookbookPage() {
           <h1>{cookbook.name}</h1>
           {cookbook.description && <p className="cookbook-description">{cookbook.description}</p>}
           <div className="cookbook-meta">
-            <span className="avatars" role="button" tabIndex={0} onClick={() => setSharing(true)} title={members.map((m) => m.card?.display_name).filter(Boolean).join(', ')}>
-              {members.slice(0, 5).map((m) => (
-                <Avatar key={m.user_id} name={m.card?.display_name ?? ''} url={m.card?.avatar_url} size={28} />
-              ))}
-            </span>
-            <span className="muted">
-              {members.length === 1 ? 'Only you' : `${members.length} members`}
-              {' · '}{available.length} {available.length === 1 ? 'recipe' : 'recipes'}
-              {role && role !== 'owner' && <> · You're a {ROLE_LABEL[role].toLowerCase()}</>}
-            </span>
+            {role ? (
+              <>
+                <span className="avatars" role="button" tabIndex={0} onClick={() => setSharing(true)}
+                  title={members.map((m) => m.card?.display_name).filter(Boolean).join(', ')}>
+                  {members.slice(0, 5).map((m) => (
+                    <Avatar key={m.user_id} name={m.card?.display_name ?? ''} url={m.card?.avatar_url} size={28} />
+                  ))}
+                </span>
+                <span className="muted">
+                  {members.length === 1 ? 'Only you' : `${members.length} members`}
+                  {' · '}{available.length} {available.length === 1 ? 'recipe' : 'recipes'}
+                  {role !== 'owner' && <> · You're a {ROLE_LABEL[role].toLowerCase()}</>}
+                </span>
+              </>
+            ) : (
+              <>
+                {owner && (
+                  <span className="row">
+                    <Avatar name={owner.display_name} url={owner.avatar_url} size={28} />
+                    {owner.has_profile_page
+                      ? <Link to={`/people/${cookbook.owner_id}`} className="link">by {owner.display_name}</Link>
+                      : <span>by {owner.display_name}</span>}
+                  </span>
+                )}
+                <span className="muted">
+                  {memberCount} {memberCount === 1 ? 'member' : 'members'}
+                  {' · '}{available.length} {available.length === 1 ? 'recipe' : 'recipes'}
+                </span>
+              </>
+            )}
             <span className="badge">{cookbook.is_public ? 'Public' : 'Private'}</span>
           </div>
         </div>
         <div className="row wrap">
           {canContribute(role) && <button className="btn btn-primary" onClick={() => setAdding(true)}>+ Add recipes</button>}
-          {canManage(role)
+          {role && (canManage(role)
             ? <button className="btn" onClick={() => setSharing(true)}>Share</button>
-            : <button className="btn" onClick={() => setSharing(true)}>Members</button>}
+            : <button className="btn" onClick={() => setSharing(true)}>Members</button>)}
+          {canManage(role) && (
+            <button className="btn" onClick={() => setTogglingPublic(true)}>
+              {cookbook.is_public ? 'Make private' : 'Make public'}
+            </button>
+          )}
           {canManage(role) && <button className="btn" onClick={() => setEditing(true)}>Edit</button>}
           {role === 'owner' && <button className="btn btn-danger" onClick={onDelete}>Delete</button>}
         </div>
@@ -124,7 +151,7 @@ export function CookbookPage() {
       {links.length === 0 ? (
         <div className="empty">
           <h2>This cookbook is empty</h2>
-          <p className="muted">Add your own recipes, or public ones from Explore.</p>
+          <p className="muted">{canContribute(role) ? 'Add your own recipes, or public ones from Explore.' : 'Nothing has been added yet.'}</p>
           {canContribute(role) && <button className="btn btn-primary" onClick={() => setAdding(true)}>Add recipes</button>}
         </div>
       ) : (
@@ -162,6 +189,10 @@ export function CookbookPage() {
       {adding && (
         <AddRecipesModal cookbook={cookbook} existing={existing} onClose={() => setAdding(false)}
           onAdded={() => { load(); refreshSidebar(); toast('Added to cookbook') }} />
+      )}
+      {togglingPublic && user && (
+        <PublicToggleModal detail={detail} userId={user.id} onClose={() => setTogglingPublic(false)}
+          onDone={async () => { await Promise.all([load(), refreshSidebar()]) }} />
       )}
       {sharing && (
         <MembersModal detail={detail} onClose={() => setSharing(false)}

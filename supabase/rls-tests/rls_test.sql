@@ -91,6 +91,11 @@ reset request.jwt.claim.sub; set role anon;
 select assert_ok((select count(*) from recipes.cookbooks) = 1, 'anon sees only the public cookbook');
 select assert_ok((select count(*) from recipes.cookbook_recipes) = 1, 'anon sees its public recipe');
 select assert_ok((select count(*) from recipes.comments) = 1, 'anon sees public-cookbook comment only');
+select assert_ok((select array_agg(title) from recipes.search_public_recipes('bread')) = array['Public bread'], 'search finds public recipe by title');
+select assert_ok(not exists (select 1 from recipes.search_public_recipes('pie')), 'search never returns private recipes');
+select assert_ok(not exists (select 1 from recipes.search_public_recipes('', array['nope'])), 'tag filter applies');
+select assert_ok(recipes.cookbook_member_count('f2000000-0000-0000-0000-000000000000') = 1, 'visitor sees member count of public cookbook');
+select assert_ok(recipes.cookbook_member_count('f0000000-0000-0000-0000-000000000000') = 0, 'visitor gets no count for private cookbook');
 select must_fail($$insert into recipes.likes (recipe_id) values ('33333333-0000-0000-0000-000000000000')$$, 'anon cannot like');
 reset role;
 \echo ALL_TESTS_PASSED

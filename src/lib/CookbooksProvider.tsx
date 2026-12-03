@@ -18,7 +18,10 @@ export function CookbooksProvider({ children }: { children: ReactNode }) {
   const userId = user?.id
 
   const refresh = useCallback(async () => {
-    if (!userId) return
+    if (!userId) {
+      setCookbooks([]) // visitors have no cookbooks of their own
+      return
+    }
     try {
       setCookbooks(await listMyCookbooks(userId))
       setError(null)

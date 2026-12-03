@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { db } from '../lib/supabase'
+import { Link } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 
 export function SettingsPage() {
@@ -77,6 +78,7 @@ export function SettingsPage() {
         <div className="row">
           <button className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
           {message && <span className="muted">{message}</span>}
+          <Link to={`/people/${user.id}`} className="link settings-profile-link">View your profile page</Link>
         </div>
       </form>
     </section>

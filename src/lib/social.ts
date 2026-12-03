@@ -1,21 +1,62 @@
 import { db } from './supabase'
-import type { RecipeWithPhotos } from './types'
+import { ownerPhotos } from './recipes'
+import type { Cookbook } from './cookbooks'
+import type { RecipePhoto, RecipeWithPhotos } from './types'
 
 export type Stats = { like_count: number; save_count: number }
 
-// Explore loads the newest public recipes and filters them in the browser.
-// Fine while there are a few hundred; move search to the database after that.
-const EXPLORE_LIMIT = 300
+export const EXPLORE_PAGE_SIZE = 36
 
-export async function listPublicRecipes(): Promise<RecipeWithPhotos[]> {
+// Explore search runs in the database (recipes.search_public_recipes), one page at a time.
+export async function searchPublicRecipes(opts: {
+  query: string
+  tags: string[]
+  sort: 'new' | 'liked'
+  offset: number
+}): Promise<RecipeWithPhotos[]> {
   const { data, error } = await db
-    .from('recipes')
+    .rpc('search_public_recipes', {
+      p_query: opts.query,
+      p_tags: opts.tags,
+      p_sort: opts.sort,
+      p_limit: EXPLORE_PAGE_SIZE,
+      p_offset: opts.offset,
+    })
     .select('*, recipe_photos(*)')
-    .eq('visibility', 'public')
-    .order('created_at', { ascending: false })
-    .limit(EXPLORE_LIMIT)
   if (error) throw error
   return (data ?? []) as RecipeWithPhotos[]
+}
+
+export async function popularTags(limit = 15): Promise<[string, number][]> {
+  const { data, error } = await db.rpc('public_tag_counts', { p_limit: limit })
+  if (error) throw error
+  return ((data ?? []) as { tag: string; recipe_count: number }[]).map((r) => [r.tag, Number(r.recipe_count)])
+}
+
+export type PublicCookbook = Cookbook & { recipe_count: number; cover_thumb: string | null }
+
+export async function listPublicCookbooks(limit = 12, ownerId?: string): Promise<PublicCookbook[]> {
+  let q = db
+    .from('cookbooks')
+    .select('*, cookbook_recipes(position, created_at, recipes(recipe_photos(*)))')
+    .eq('is_public', true)
+  if (ownerId) q = q.eq('owner_id', ownerId)
+  const { data, error } = await q.order('updated_at', { ascending: false }).limit(limit)
+  if (error) throw error
+  type Row = Cookbook & {
+    cookbook_recipes: { position: number; created_at: string; recipes: { recipe_photos: RecipePhoto[] } | null }[]
+  }
+  return ((data ?? []) as unknown as Row[]).map(({ cookbook_recipes, ...cookbook }) => {
+    const available = [...cookbook_recipes]
+      .sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at))
+      .filter((l) => l.recipes)
+    const cover = available.map((l) => ownerPhotos(l.recipes!)[0]).find(Boolean)
+    return {
+      ...cookbook,
+      recipe_count: available.length,
+      cover_thumb: cover ? (cover.thumb_path ?? cover.storage_path) : null,
+    }
+  })
 }
 
 export async function getStats(recipeIds: string[]): Promise<Record<string, Stats>> {

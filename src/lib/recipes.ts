@@ -53,7 +53,10 @@ export async function listAllRecipes(userId: string): Promise<RecipeWithPhotos[]
   return [...mine, ...((shared.data ?? []) as RecipeWithPhotos[])]
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 export async function getRecipe(id: string): Promise<RecipeWithPhotos | null> {
+  if (!UUID.test(id)) return null
   const { data, error } = await db
     .from('recipes')
     .select('*, recipe_photos(*)')

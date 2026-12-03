@@ -8,6 +8,7 @@ import { cookbookIdsForRecipe } from '../lib/cookbooks'
 import { useCookbooks } from '../lib/CookbooksProvider'
 import type { ProfileCard, Recipe } from '../lib/types'
 import { Avatar } from './Avatar'
+import { SignInPrompt } from './PublicLayout'
 import { toast } from './Toast'
 
 // Which discussions you can see for this recipe: each cookbook of yours that
@@ -102,11 +103,11 @@ function ThreadView({ recipe, thread }: { recipe: Recipe; thread: Thread }) {
     load()
   }, [load])
 
-  if (!user) return null
-  const userId = user.id
+  const userId = user?.id ?? null
 
   async function post(e: FormEvent) {
     e.preventDefault()
+    if (!userId) return
     const text = body.trim()
     if (!text) return
     setPosting(true)
@@ -192,11 +193,15 @@ function ThreadView({ recipe, thread }: { recipe: Recipe; thread: Thread }) {
         })}
       </ul>
 
+      {!userId ? (
+        <div className="row"><SignInPrompt>Sign in to comment</SignInPrompt></div>
+      ) : (
       <form onSubmit={post} className="comment-form">
         <textarea rows={2} value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000}
           placeholder={thread.isPublic ? 'Add a public comment…' : `Comment in ${thread.label}…`} aria-label="Write a comment" />
         <button className="btn btn-primary" disabled={posting || !body.trim()}>{posting ? 'Posting…' : 'Post'}</button>
       </form>
+      )}
     </div>
   )
 }

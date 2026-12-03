@@ -6,6 +6,7 @@ import { Avatar } from '../components/Avatar'
 import { Comments } from '../components/Comments'
 import { LikeSaveButtons } from '../components/LikeSaveButtons'
 import { MakeCopyButton } from '../components/MakeCopyButton'
+import { SignInPrompt } from '../components/PublicLayout'
 import { scaledText } from '../lib/ingredients'
 import { deleteRecipe, formatMinutes, getProfileCards, getRecipe, ownerPhotos, totalMinutes } from '../lib/recipes'
 import type { ProfileCard, RecipeWithPhotos } from '../lib/types'
@@ -52,7 +53,7 @@ export function RecipePage() {
       <section className="page">
         <h1>Recipe not available</h1>
         <p className="muted">It may have been deleted or made private.</p>
-        <Link to="/" className="btn">Back to recipes</Link>
+        <Link to={user ? '/' : '/explore'} className="btn">{user ? 'Back to recipes' : 'Browse public recipes'}</Link>
       </section>
     )
   }
@@ -109,7 +110,9 @@ export function RecipePage() {
           {owner && (
             <span className="row">
               <Avatar name={owner.display_name} url={owner.avatar_url} size={24} />
-              <span>by {owner.display_name}</span>
+              {owner.has_profile_page
+                ? <Link to={`/people/${recipe.owner_id}`} className="link">by {owner.display_name}</Link>
+                : <span>by {owner.display_name}</span>}
             </span>
           )}
           {recipe.source_name && <span className="muted">· from {recipe.source_name}</span>}
@@ -119,7 +122,11 @@ export function RecipePage() {
           <p className="muted adapted">
             Adapted from{' '}
             {recipe.forked_from_id ? <Link to={`/recipes/${recipe.forked_from_id}`}>the original</Link> : 'a recipe'}
-            {originalAuthor && <> by {originalAuthor.display_name}</>}
+            {originalAuthor && (
+              <> by {originalAuthor.has_profile_page
+                ? <Link to={`/people/${recipe.original_author_id}`}>{originalAuthor.display_name}</Link>
+                : originalAuthor.display_name}</>
+            )}
             {recipe.from_private && isOwner && <> · stays private because the original is a family recipe</>}
           </p>
         )}
@@ -133,7 +140,8 @@ export function RecipePage() {
         <div className="row wrap recipe-actions">
           <LikeSaveButtons recipe={recipe} />
           <AddToCookbookButton recipe={recipe} />
-          {!isOwner && <MakeCopyButton recipe={recipe} owner={owner} />}
+          {user && !isOwner && <MakeCopyButton recipe={recipe} owner={owner} />}
+          {!user && <SignInPrompt>Sign in to save or make a copy</SignInPrompt>}
           {isOwner && (
             <>
               <Link to={`/recipes/${recipe.id}/edit`} className="btn">Edit</Link>
