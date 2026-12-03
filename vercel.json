@@ -2,6 +2,6 @@
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
   "functions": {
     "api/scan.js": { "maxDuration": 60 },
-    "api/import-url.js": { "maxDuration": 30 }
+    "api/import-url.js": { "maxDuration": 60 }
   }
 }
