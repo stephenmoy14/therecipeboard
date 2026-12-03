@@ -35,23 +35,38 @@ export async function importFromUrl(url: string): Promise<RecipeDraft> {
   return { ...draft, images: image ? [await dataUrlToFile(image, 'imported.jpg')] : [], imagesFromWebsite: true }
 }
 
-// Phone photos are big; shrink before sending (the server limit is ~4.5 MB).
-async function photoForScan(file: File): Promise<{ mimeType: string; data: string }> {
+// Keep enough detail for small print, but stay under Vercel's ~4.5 MB request
+// limit: all images together get ~3.6 MB of base64.
+const TOTAL_BUDGET = 3_600_000
+
+async function encodeForScan(file: File, longSide: number, quality: number): Promise<{ mimeType: string; data: string }> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+  // Tall screenshots: limit by width rather than height, so the text stays readable.
+  const tall = bitmap.height / bitmap.width > 1.6
+  const scale = Math.min(1, tall ? Math.min(1400 / bitmap.width, 4000 / bitmap.height) : longSide / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  const ctx = canvas.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   bitmap.close()
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
-  return { mimeType: 'image/jpeg', data: dataUrl.split(',')[1] }
+  return { mimeType: 'image/jpeg', data: canvas.toDataURL('image/jpeg', quality).split(',')[1] }
+}
+
+async function imagesForScan(files: File[]) {
+  // Start sharp; step down only if the batch is too big to send.
+  for (const [longSide, quality] of [[2400, 0.9], [2000, 0.85], [1600, 0.8], [1280, 0.75]] as const) {
+    const images = await Promise.all(files.map((f) => encodeForScan(f, longSide, quality)))
+    if (images.reduce((n, i) => n + i.data.length, 0) <= TOTAL_BUDGET) return images
+  }
+  throw new Error('Those images are too large to send. Try fewer, or crop them.')
 }
 
 export type ScanKind = 'card' | 'screenshot'
 
 export async function scanImages(files: File[], kind: ScanKind): Promise<RecipeDraft> {
-  const images = await Promise.all(files.slice(0, 3).map(photoForScan))
+  const images = await imagesForScan(files.slice(0, 3))
   return callApi<RecipeDraft>('/api/scan', { images, kind })
 }
 

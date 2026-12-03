@@ -89,9 +89,15 @@ export async function POST(request) {
 
   if (!res.ok) {
     const detail = await res.text().catch(() => '')
-    console.error('Gemini error', res.status, detail.slice(0, 500))
-    const busy = res.status === 429
-    return json({ error: busy ? 'Too many scans right now. Wait a minute and try again.' : 'Couldn’t read that. Try a clearer photo.' }, busy ? 429 : 502)
+    console.error('Gemini error', MODEL, res.status, detail.slice(0, 2000))
+    let googleMessage = ''
+    try { googleMessage = JSON.parse(detail)?.error?.message ?? '' } catch { /* not JSON */ }
+    if (res.status === 429) return json({ error: 'Too many scans right now. Wait a minute and try again.' }, 429)
+    if (res.status === 400 && /api key/i.test(googleMessage)) return json({ error: 'The Gemini API key isn’t valid. Check GEMINI_API_KEY in Vercel.' }, 502)
+    if (res.status === 403) return json({ error: 'Gemini refused the request (403). Check the API key’s project and restrictions.' }, 502)
+    if (res.status === 404) return json({ error: `Gemini model “${MODEL}” wasn’t found. Set GEMINI_MODEL in Vercel to a current model.` }, 502)
+    // Pass Google's own message along so problems can be diagnosed.
+    return json({ error: `Gemini returned an error (${res.status})${googleMessage ? `: ${googleMessage.slice(0, 300)}` : ''}` }, 502)
   }
 
   try {
@@ -109,7 +115,8 @@ export async function POST(request) {
       steps: Array.isArray(draft.steps) ? draft.steps.map(String) : [],
       tags: Array.isArray(draft.tags) ? draft.tags.map((t) => String(t).toLowerCase()).slice(0, 3) : [],
     })
-  } catch {
-    return json({ error: 'Couldn’t make sense of that card. Try a clearer photo, or type it in.' }, 502)
+  } catch (e) {
+    console.error('Gemini answer not usable', e)
+    return json({ error: 'Gemini answered, but not with a recipe. If the text is tiny, crop closer to the recipe and try again.' }, 502)
   }
 }
