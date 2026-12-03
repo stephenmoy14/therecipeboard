@@ -3,6 +3,23 @@
 A web app where families save, organize and share recipes in Drive-style cookbooks.
 Stack: React + TypeScript (Vite), Supabase (Postgres, Auth, Storage), Vercel.
 
+## Run the app
+
+```sh
+npm install
+cp .env.example .env.local   # fill in the Supabase URL and publishable key
+npm run dev                  # http://localhost:5173
+```
+
+Sign-in uses Supabase Auth (Google + email magic link), shared with the poker tracker.
+On first sign-in the app creates a `recipes.profiles` row from the Google name.
+
+### Deploy (Vercel)
+
+Import the repo as a new Vercel project named `therecipeboard`, add `VITE_SUPABASE_URL`
+and `VITE_SUPABASE_KEY` as environment variables, and deploy. `vercel.json` sends every
+path to `index.html` so client-side routes work on refresh.
+
 ## Database
 
 All tables live in the `recipes` schema, inside the same Supabase project as the poker tracker.
