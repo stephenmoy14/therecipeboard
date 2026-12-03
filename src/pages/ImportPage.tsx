@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { drivePickerConfigured, pickGoogleDocText } from '../lib/drivePicker'
-import { importFromUrl, scanCard, tidyText } from '../lib/importApi'
+import { importFromUrl, scanImages, tidyText, type ScanKind } from '../lib/importApi'
 import { parseRecipeText, type RecipeDraft } from '../lib/importText'
 
 type Tab = 'link' | 'paste' | 'scan'
@@ -15,6 +15,8 @@ export function ImportPage() {
   const [text, setText] = useState('')
   const [cards, setCards] = useState<File[]>([])
   const [keepCard, setKeepCard] = useState(true)
+  const [scanKind, setScanKind] = useState<ScanKind>('card')
+  const libraryInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const cardInput = useRef<HTMLInputElement>(null)
@@ -41,7 +43,7 @@ export function ImportPage() {
       <p className="muted">Whichever way you choose, you'll see it in the editor to check before saving.</p>
 
       <div className="tabs" role="tablist">
-        {([['link', 'From a website'], ['paste', 'Paste or Google Doc'], ['scan', 'Scan a recipe card']] as [Tab, string][]).map(([key, label]) => (
+        {([['link', 'From a website'], ['paste', 'Paste or Google Doc'], ['scan', 'Photo or screenshot']] as [Tab, string][]).map(([key, label]) => (
           <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? 'active' : ''}
             onClick={() => { setTab(key); setError(null) }}>{label}</button>
         ))}
@@ -101,8 +103,19 @@ export function ImportPage() {
 
       {tab === 'scan' && (
         <div className="stack">
+          <div className="segmented" aria-label="What are you scanning?">
+            <button className={scanKind === 'card' ? 'active' : ''} onClick={() => { setScanKind('card'); setKeepCard(true) }}>
+              Family recipe card
+            </button>
+            <button className={scanKind === 'screenshot' ? 'active' : ''} onClick={() => { setScanKind('screenshot'); setKeepCard(false) }}>
+              Screenshot or cookbook page
+            </button>
+          </div>
           <p className="muted">
-            Take a clear, well-lit photo of the card, straight on. Add the back too if the recipe continues there (up to 3 photos).
+            {scanKind === 'card'
+              ? 'Take a clear, well-lit photo of the card, straight on. Add the back too if the recipe continues there.'
+              : 'Add screenshots from a website, Instagram or TikTok, or photos of a cookbook page. If the recipe spans several screenshots, add them in order.'}
+            {' '}Up to 3 images.
           </p>
           <div className="photo-strip">
             {cards.map((f, i) => (
@@ -116,23 +129,39 @@ export function ImportPage() {
               </div>
             ))}
             {cards.length < 3 && (
-              <button type="button" className="photo-add" onClick={() => cardInput.current?.click()}>
-                {cards.length ? '+ Back of card' : '📷 Photo of card'}
-              </button>
+              <>
+                <button type="button" className="photo-add" onClick={() => cardInput.current?.click()}>📷 Take photo</button>
+                <button type="button" className="photo-add" onClick={() => libraryInput.current?.click()}>
+                  🖼 {scanKind === 'screenshot' ? 'Choose screenshots' : 'Choose from photos'}
+                </button>
+              </>
             )}
           </div>
           <input ref={cardInput} type="file" accept="image/*" capture="environment" hidden
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) setCards((c) => [...c, f]); e.target.value = '' }} />
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) setCards((c) => [...c, f].slice(0, 3)); e.target.value = '' }} />
+          <input ref={libraryInput} type="file" accept="image/*" multiple hidden
+            onChange={(e) => { const fs = [...(e.target.files ?? [])]; setCards((c) => [...c, ...fs].slice(0, 3)); e.target.value = '' }} />
           <label className="toggle">
             <input type="checkbox" checked={keepCard} onChange={(e) => setKeepCard(e.target.checked)} />
-            <span><strong>Keep the card photo with the recipe</strong><span className="muted block">So the handwriting is saved too.</span></span>
+            <span>
+              <strong>{scanKind === 'card' ? 'Keep the card photo with the recipe' : 'Keep the images with the recipe'}</strong>
+              <span className="muted block">
+                {scanKind === 'card'
+                  ? 'So the handwriting is saved too.'
+                  : 'They belong to whoever posted them, so they stay private even if the recipe is made public.'}
+              </span>
+            </span>
           </label>
           <button className="btn btn-primary" disabled={!cards.length || !!busy}
-            onClick={() => run('scan', async () => ({ ...(await scanCard(cards)), images: keepCard ? cards : [] }))}>
-            {busy === 'scan' ? 'Reading the card… (this can take a few seconds)' : 'Read the card'}
+            onClick={() => run('scan', async () => ({
+              ...(await scanImages(cards, scanKind)),
+              images: keepCard ? cards : [],
+              imagesFromWebsite: scanKind === 'screenshot',
+            }))}>
+            {busy === 'scan' ? 'Reading… (this can take a few seconds)' : scanKind === 'card' ? 'Read the card' : 'Read the recipe'}
           </button>
           <p className="muted hint">
-            Photos are sent to Google's Gemini service to read the text. Check the result in the editor — handwriting can be tricky.
+            Images are sent to Google's Gemini service to read the text. Check the result in the editor — handwriting can be tricky.
           </p>
         </div>
       )}

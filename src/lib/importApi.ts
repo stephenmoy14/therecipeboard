@@ -48,9 +48,11 @@ async function photoForScan(file: File): Promise<{ mimeType: string; data: strin
   return { mimeType: 'image/jpeg', data: dataUrl.split(',')[1] }
 }
 
-export async function scanCard(files: File[]): Promise<RecipeDraft> {
+export type ScanKind = 'card' | 'screenshot'
+
+export async function scanImages(files: File[], kind: ScanKind): Promise<RecipeDraft> {
   const images = await Promise.all(files.slice(0, 3).map(photoForScan))
-  return callApi<RecipeDraft>('/api/scan', { images })
+  return callApi<RecipeDraft>('/api/scan', { images, kind })
 }
 
 export async function tidyText(text: string): Promise<RecipeDraft> {
