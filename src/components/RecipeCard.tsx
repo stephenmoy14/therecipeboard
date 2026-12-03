@@ -2,7 +2,9 @@ import { Link } from 'react-router-dom'
 import { formatMinutes, ownerPhotos, totalMinutes } from '../lib/recipes'
 import type { RecipeWithPhotos } from '../lib/types'
 
-export function RecipeCard({ recipe, photoUrl }: { recipe: RecipeWithPhotos; photoUrl?: string }) {
+type Props = { recipe: RecipeWithPhotos; photoUrl?: string; byline?: string }
+
+export function RecipeCard({ recipe, photoUrl, byline }: Props) {
   const time = formatMinutes(totalMinutes(recipe))
   return (
     <Link to={`/recipes/${recipe.id}`} className="card">
@@ -12,6 +14,7 @@ export function RecipeCard({ recipe, photoUrl }: { recipe: RecipeWithPhotos; pho
       </div>
       <div className="card-body">
         <h3>{recipe.title}</h3>
+        {byline && <p className="card-byline">by {byline}</p>}
         <div className="card-meta">
           {time && <span>{time}</span>}
           {recipe.tags.slice(0, 3).map((t) => <span key={t} className="tag">{t}</span>)}

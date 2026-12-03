@@ -21,14 +21,36 @@ export function formatMinutes(min: number | null): string | null {
   return m ? `${h} hr ${m} min` : `${h} hr`
 }
 
-export async function listMyRecipes(userId: string): Promise<RecipeWithPhotos[]> {
-  const { data, error } = await db
-    .from('recipes')
-    .select('*, recipe_photos(*)')
-    .eq('owner_id', userId)
-    .order('updated_at', { ascending: false })
-  if (error) throw error
-  return (data ?? []) as RecipeWithPhotos[]
+// All Recipes: everything you own, plus every recipe in a cookbook you belong to.
+// RLS still decides what comes back, so a recipe someone else linked and then
+// made private simply doesn't appear.
+export async function listAllRecipes(userId: string): Promise<RecipeWithPhotos[]> {
+  const [own, memberships] = await Promise.all([
+    db.from('recipes').select('*, recipe_photos(*)').eq('owner_id', userId),
+    db.from('cookbook_members').select('cookbook_id').eq('user_id', userId),
+  ])
+  if (own.error) throw own.error
+  if (memberships.error) throw memberships.error
+  const mine = (own.data ?? []) as RecipeWithPhotos[]
+
+  const cookbookIds = ((memberships.data ?? []) as { cookbook_id: string }[]).map((m) => m.cookbook_id)
+  if (!cookbookIds.length) return mine
+
+  const links = await db
+    .from('cookbook_recipes')
+    .select('recipe_id')
+    .in('cookbook_id', cookbookIds)
+    .not('recipe_id', 'is', null)
+  if (links.error) throw links.error
+  const ownIds = new Set(mine.map((r) => r.id))
+  const sharedIds = [
+    ...new Set(((links.data ?? []) as { recipe_id: string }[]).map((l) => l.recipe_id)),
+  ].filter((id) => !ownIds.has(id))
+  if (!sharedIds.length) return mine
+
+  const shared = await db.from('recipes').select('*, recipe_photos(*)').in('id', sharedIds)
+  if (shared.error) throw shared.error
+  return [...mine, ...((shared.data ?? []) as RecipeWithPhotos[])]
 }
 
 export async function getRecipe(id: string): Promise<RecipeWithPhotos | null> {
