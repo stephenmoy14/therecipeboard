@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { AddRecipesModal } from '../components/AddRecipesModal'
 import { Avatar } from '../components/Avatar'
+import { MembersModal } from '../components/MembersModal'
 import { Modal } from '../components/Modal'
 import { RecipeCard, coverThumbPath } from '../components/RecipeCard'
 import { toast } from '../components/Toast'
@@ -26,6 +27,7 @@ export function CookbookPage() {
   const [error, setError] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [sharing, setSharing] = useState(false)
 
   const load = useCallback(async () => {
     if (!id || !user) return
@@ -96,7 +98,7 @@ export function CookbookPage() {
           <h1>{cookbook.name}</h1>
           {cookbook.description && <p className="cookbook-description">{cookbook.description}</p>}
           <div className="cookbook-meta">
-            <span className="avatars" title={members.map((m) => m.card?.display_name).filter(Boolean).join(', ')}>
+            <span className="avatars" role="button" tabIndex={0} onClick={() => setSharing(true)} title={members.map((m) => m.card?.display_name).filter(Boolean).join(', ')}>
               {members.slice(0, 5).map((m) => (
                 <Avatar key={m.user_id} name={m.card?.display_name ?? ''} url={m.card?.avatar_url} size={28} />
               ))}
@@ -111,12 +113,10 @@ export function CookbookPage() {
         </div>
         <div className="row wrap">
           {canContribute(role) && <button className="btn btn-primary" onClick={() => setAdding(true)}>+ Add recipes</button>}
-          {canManage(role) && (
-            <>
-              <button className="btn" disabled title="Sharing comes in the next step">Share</button>
-              <button className="btn" onClick={() => setEditing(true)}>Edit</button>
-            </>
-          )}
+          {canManage(role)
+            ? <button className="btn" onClick={() => setSharing(true)}>Share</button>
+            : <button className="btn" onClick={() => setSharing(true)}>Members</button>}
+          {canManage(role) && <button className="btn" onClick={() => setEditing(true)}>Edit</button>}
           {role === 'owner' && <button className="btn btn-danger" onClick={onDelete}>Delete</button>}
         </div>
       </header>
@@ -162,6 +162,10 @@ export function CookbookPage() {
       {adding && (
         <AddRecipesModal cookbook={cookbook} existing={existing} onClose={() => setAdding(false)}
           onAdded={() => { load(); refreshSidebar(); toast('Added to cookbook') }} />
+      )}
+      {sharing && (
+        <MembersModal detail={detail} onClose={() => setSharing(false)}
+          onChanged={async () => { await Promise.all([load(), refreshSidebar()]) }} />
       )}
       {editing && (
         <EditCookbookModal name={cookbook.name} description={cookbook.description ?? ''} onClose={() => setEditing(false)}

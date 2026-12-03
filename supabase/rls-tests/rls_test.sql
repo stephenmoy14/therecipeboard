@@ -33,10 +33,17 @@ select assert_ok(not exists (select 1 from recipes.recipes where id = '11111111-
 select assert_ok(exists (select 1 from recipes.recipes where id = '22222222-0000-0000-0000-000000000000'), 'stranger sees public recipe');
 select assert_ok((select display_name from recipes.profile_cards where user_id = 'aaaaaaaa-0000-0000-0000-000000000000') = 'A home cook', 'private profile hidden from stranger');
 select must_fail($$select recipes.fork_recipe('11111111-0000-0000-0000-000000000000')$$, 'stranger cannot fork private recipe');
+select assert_ok((select cookbook_name = 'Family' and role = 'contributor' and invited_by = 'Grandma' and status = 'ok' from recipes.invite_preview('FAMCODE')), 'invite preview shows cookbook, role and inviter');
+select assert_ok(not exists (select 1 from recipes.invite_preview('NOPE')), 'unknown invite code previews nothing');
+select assert_ok(not exists (select 1 from recipes.invites), 'non-member cannot list invites');
 
 -- ===== B (family member) =====
 set request.jwt.claim.sub = 'bbbbbbbb-0000-0000-0000-000000000000';
 select assert_ok(recipes.redeem_invite('FAMCODE') = 'f0000000-0000-0000-0000-000000000000', 'invite redeemed');
+select assert_ok(recipes.redeem_invite('FAMCODE') = 'f0000000-0000-0000-0000-000000000000', 'redeeming twice is harmless');
+select assert_ok((select role from recipes.cookbook_members where cookbook_id = 'f0000000-0000-0000-0000-000000000000' and user_id = auth.uid()) = 'contributor', 'joined with the invite role');
+update recipes.cookbook_members set role = 'co_owner' where user_id = auth.uid();
+select assert_ok((select role from recipes.cookbook_members where cookbook_id = 'f0000000-0000-0000-0000-000000000000' and user_id = auth.uid()) = 'contributor', 'contributor cannot promote themselves');
 select assert_ok(exists (select 1 from recipes.recipes where id = '11111111-0000-0000-0000-000000000000'), 'member sees family recipe');
 select assert_ok((select display_name from recipes.profile_cards where user_id = 'aaaaaaaa-0000-0000-0000-000000000000') = 'Grandma', 'member sees private profile name');
 insert into recipes.cookbooks (id, owner_id, name) values ('f1000000-0000-0000-0000-000000000000', auth.uid(), 'Strangers');

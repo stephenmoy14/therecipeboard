@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { GoogleButton } from './GoogleButton'
 
-export function SignInPage() {
+export function SignInPage({ heading, subheading }: { heading?: ReactNode; subheading?: ReactNode } = {}) {
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -28,11 +28,13 @@ export function SignInPage() {
   return (
     <main className="signin">
       <div className="signin-card">
-        <h1>The Recipe Board</h1>
-        <p className="muted">
-          Save your family's recipes, organize them into cookbooks, and share them with the people
-          you choose.
-        </p>
+        {heading ?? <h1>The Recipe Board</h1>}
+        {subheading ?? (
+          <p className="muted">
+            Save your family's recipes, organize them into cookbooks, and share them with the people
+            you choose.
+          </p>
+        )}
 
         <GoogleButton onError={setError} />
 
