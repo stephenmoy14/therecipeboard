@@ -8,12 +8,17 @@ import { CookbooksProvider } from './lib/CookbooksProvider'
 import { AllRecipesPage } from './pages/AllRecipesPage'
 import { CookbookPage } from './pages/CookbookPage'
 import { CookbooksPage } from './pages/CookbooksPage'
+import { CookModePage } from './pages/CookModePage'
+import { PrintCookbookPage } from './pages/PrintCookbookPage'
+import { PrintRecipePage } from './pages/PrintRecipePage'
 import { ExplorePage } from './pages/ExplorePage'
 import { JoinPage } from './pages/JoinPage'
+import { MealPlanPage } from './pages/MealPlanPage'
 import { NewCookbookPage } from './pages/NewCookbookPage'
 import { Placeholder } from './pages/Placeholder'
 import { ProfilePage } from './pages/ProfilePage'
 import { RecipeEditorPage } from './pages/RecipeEditorPage'
+import { RecipeHistoryPage } from './pages/RecipeHistoryPage'
 import { RecipePage } from './pages/RecipePage'
 import { SavedPage } from './pages/SavedPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -44,6 +49,9 @@ function AppRoutes() {
         <Route path="terms" element={<TermsPage />} />
         <Route path="join/:code" element={<JoinPage />} />
         <Route path="signin" element={<SignInRoute />} />
+        <Route path="recipes/:id/cook" element={<CookModePage />} />
+        <Route path="recipes/:id/print" element={<PrintRecipePage />} />
+        <Route path="cookbooks/:id/print" element={<PrintCookbookPage />} />
 
         {/* Anyone can open these; what they see is decided by the database rules. */}
         <Route element={signedIn ? <Layout /> : <PublicLayout />}>
@@ -60,8 +68,10 @@ function AppRoutes() {
             <Route path="cookbooks/new" element={<NewCookbookPage />} />
             <Route path="shared" element={<SharedPage />} />
             <Route path="saved" element={<SavedPage />} />
+            <Route path="plan" element={<MealPlanPage />} />
             <Route path="recipes/new" element={<RecipeEditorPage />} />
             <Route path="recipes/:id/edit" element={<RecipeEditorPage />} />
+            <Route path="recipes/:id/history" element={<RecipeHistoryPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="*" element={<Placeholder title="Not found" note="That page doesn't exist." />} />
           </Route>

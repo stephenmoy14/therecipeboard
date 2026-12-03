@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { AddToCookbookButton } from '../components/AddToCookbookButton'
+import { AddToPlanButton } from '../components/AddToPlan'
 import { Avatar } from '../components/Avatar'
 import { Comments } from '../components/Comments'
 import { LikeSaveButtons } from '../components/LikeSaveButtons'
+import { MadeThis } from '../components/MadeThis'
 import { MakeCopyButton } from '../components/MakeCopyButton'
 import { SignInPrompt } from '../components/PublicLayout'
 import { scaledText } from '../lib/ingredients'
@@ -26,6 +28,12 @@ export function RecipePage() {
   const [multiplier, setMultiplier] = useState(1)
   const [checked, setChecked] = useState<Set<number>>(new Set())
   const [activePhoto, setActivePhoto] = useState(0)
+
+  async function reloadPhotos() {
+    if (!id) return
+    const r = await getRecipe(id)
+    if (r) setRecipe(r)
+  }
 
   useEffect(() => {
     if (!id) return
@@ -138,13 +146,21 @@ export function RecipePage() {
           {recipe.tags.map((t) => <span key={t} className="tag">{t}</span>)}
         </div>
         <div className="row wrap recipe-actions">
+          {recipe.steps.length > 0 && (
+            <Link to={`/recipes/${recipe.id}/cook${factor !== 1 ? `?x=${factor}` : ''}`} className="btn btn-primary">
+              👩‍🍳 Cook mode
+            </Link>
+          )}
           <LikeSaveButtons recipe={recipe} />
+          <Link to={`/recipes/${recipe.id}/print`} className="btn">Print</Link>
           <AddToCookbookButton recipe={recipe} />
+          <AddToPlanButton recipe={recipe} />
           {user && !isOwner && <MakeCopyButton recipe={recipe} owner={owner} />}
           {!user && <SignInPrompt>Sign in to save or make a copy</SignInPrompt>}
           {isOwner && (
             <>
               <Link to={`/recipes/${recipe.id}/edit`} className="btn">Edit</Link>
+              <Link to={`/recipes/${recipe.id}/history`} className="btn">History</Link>
               <button className="btn btn-danger" onClick={onDelete}>Delete</button>
             </>
           )}
@@ -199,6 +215,8 @@ export function RecipePage() {
           </ol>
         </section>
       </div>
+
+      <MadeThis recipe={recipe} onChanged={reloadPhotos} />
 
       <Comments recipe={recipe} />
     </article>

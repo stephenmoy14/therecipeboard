@@ -13,6 +13,7 @@ const nav = [
   { to: '/cookbooks', label: 'My Cookbooks' },
   { to: '/shared', label: 'Shared With Me' },
   { to: '/saved', label: 'Saved' },
+  { to: '/plan', label: 'Meal Plan' },
   { to: '/explore', label: 'Explore' },
 ]
 

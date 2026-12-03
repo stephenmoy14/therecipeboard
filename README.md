@@ -30,6 +30,7 @@ All tables live in the `recipes` schema, inside the same Supabase project as the
 - `supabase/migrations/` — schema, access rules (RLS), triggers, server functions, photo bucket.
   Apply new files in order (SQL Editor, or `supabase db push`); each one runs once.
 - `supabase/rls-tests/rls_test.sql` — access-rule tests; runs in a transaction and rolls back
+- `supabase/rls-tests/feature_test.sql` — recipe history, meal plan and account deletion
 
 ### Run the tests
 
@@ -48,9 +49,10 @@ createdb recipes_test
 psql -d recipes_test -f supabase/rls-tests/supabase_stubs.sql
 for f in supabase/migrations/*.sql; do psql -d recipes_test -f "$f"; done
 psql -d recipes_test -f supabase/rls-tests/rls_test.sql
+psql -d recipes_test -f supabase/rls-tests/feature_test.sql
 ```
 
-The run ends with `ALL_TESTS_PASSED`, or stops at the first `FAIL`.
+Each run ends with `ALL_TESTS_PASSED`, or stops at the first `FAIL`.
 
 ### After applying to the hosted project
 

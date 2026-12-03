@@ -31,15 +31,17 @@ async function resize(bitmap: ImageBitmap, maxSize: number, quality: number): Pr
 
 export type UploadedPhoto = { storage_path: string; thumb_path: string }
 
-// Uploads a full-size copy and a grid thumbnail under <recipe_id>/.
-export async function uploadRecipePhoto(recipeId: string, file: File): Promise<UploadedPhoto> {
+// Uploads a full-size copy and a grid thumbnail under <recipe_id>/ (owner's
+// gallery) or <recipe_id>/made/<user_id>/ ("I made this").
+export async function uploadRecipePhoto(recipeId: string, file: File, madeBy?: string): Promise<UploadedPhoto> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   try {
     const full = await resize(bitmap, FULL_SIZE, 0.82)
     const thumb = await resize(bitmap, THUMB_SIZE, 0.75)
     const id = crypto.randomUUID()
-    const storage_path = `${recipeId}/${id}.${full.ext}`
-    const thumb_path = `${recipeId}/${id}-thumb.${thumb.ext}`
+    const folder = madeBy ? `${recipeId}/made/${madeBy}` : recipeId
+    const storage_path = `${folder}/${id}.${full.ext}`
+    const thumb_path = `${folder}/${id}-thumb.${thumb.ext}`
 
     const bucket = supabase.storage.from(BUCKET)
     const up1 = await bucket.upload(storage_path, full.blob, { contentType: full.blob.type, cacheControl: '31536000' })

@@ -48,6 +48,18 @@ async function ensureProfile(user: User): Promise<ProfileResult> {
     console.error('Could not load profile', error)
     return { profile: null, error: insertError?.message ?? error.message }
   }
+
+  // Signing in again after deleting the account starts a fresh profile.
+  if ((data as Profile).deleted_at) {
+    const fresh = {
+      deleted_at: null,
+      display_name: fallbackName.slice(0, 60),
+      avatar_url: (meta.avatar_url as string | undefined) ?? null,
+    }
+    const { error: reviveError } = await db.from('profiles').update(fresh).eq('user_id', user.id)
+    if (reviveError) return { profile: null, error: reviveError.message }
+    return { profile: { ...(data as Profile), ...fresh }, error: null }
+  }
   return { profile: data as Profile, error: null }
 }
 

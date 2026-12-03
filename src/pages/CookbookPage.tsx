@@ -135,6 +135,7 @@ export function CookbookPage() {
         </div>
         <div className="row wrap">
           {canContribute(role) && <button className="btn btn-primary" onClick={() => setAdding(true)}>+ Add recipes</button>}
+          {available.length > 0 && <Link to={`/cookbooks/${cookbook.id}/print`} className="btn">Print / PDF</Link>}
           {role && (canManage(role)
             ? <button className="btn" onClick={() => setSharing(true)}>Share</button>
             : <button className="btn" onClick={() => setSharing(true)}>Members</button>)}
