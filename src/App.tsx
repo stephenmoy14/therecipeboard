@@ -4,6 +4,8 @@ import { SignInPage } from './auth/SignInPage'
 import { Layout } from './components/Layout'
 import { SettingsPage } from './pages/SettingsPage'
 import { Placeholder } from './pages/Placeholder'
+import { PrivacyPage } from './pages/legal/PrivacyPage'
+import { TermsPage } from './pages/legal/TermsPage'
 
 function Routed() {
   const { session, loading } = useAuth()
@@ -33,7 +35,12 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routed />
+        <Routes>
+          {/* Public pages: no sign-in needed (Google requires these to be reachable). */}
+          <Route path="privacy" element={<PrivacyPage />} />
+          <Route path="terms" element={<TermsPage />} />
+          <Route path="*" element={<Routed />} />
+        </Routes>
       </AuthProvider>
     </BrowserRouter>
   )

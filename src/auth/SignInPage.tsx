@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { GoogleButton } from './GoogleButton'
 
@@ -28,7 +29,10 @@ export function SignInPage() {
     <main className="signin">
       <div className="signin-card">
         <h1>The Recipe Board</h1>
-        <p className="muted">Your family's recipes, all in one place.</p>
+        <p className="muted">
+          Save your family's recipes, organize them into cookbooks, and share them with the people
+          you choose.
+        </p>
 
         <GoogleButton onError={setError} />
 
@@ -57,6 +61,11 @@ export function SignInPage() {
 
         {error && <p className="error">{error}</p>}
       </div>
+      <footer className="signin-footer">
+        <Link to="/privacy">Privacy</Link>
+        <span aria-hidden="true">·</span>
+        <Link to="/terms">Terms</Link>
+      </footer>
     </main>
   )
 }
