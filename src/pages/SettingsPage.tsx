@@ -4,14 +4,26 @@ import { supabase } from '../lib/supabase'
 import { Avatar } from '../components/Avatar'
 
 export function SettingsPage() {
-  const { user, profile, refreshProfile } = useAuth()
+  const { user, profile, profileError, refreshProfile } = useAuth()
   const [displayName, setDisplayName] = useState(profile?.display_name ?? '')
   const [bio, setBio] = useState(profile?.bio ?? '')
   const [isPublic, setIsPublic] = useState(profile?.is_public ?? false)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
-  if (!user || !profile) return null
+  if (!user) return null
+  if (!profile) {
+    return (
+      <section className="page narrow">
+        <h1>Profile</h1>
+        <p className="error">Couldn't load your profile{profileError ? `: ${profileError}` : '.'}</p>
+        <p className="muted">
+          Check that the migration has been run and that <code>recipes</code> is in the exposed
+          schemas (Supabase → Project Settings → Data API).
+        </p>
+      </section>
+    )
+  }
 
   async function save(e: FormEvent) {
     e.preventDefault()

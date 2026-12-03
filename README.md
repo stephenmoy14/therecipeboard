@@ -11,13 +11,16 @@ cp .env.example .env.local   # fill in the Supabase URL and publishable key
 npm run dev                  # http://localhost:5173
 ```
 
-Sign-in uses Supabase Auth (Google + email magic link), shared with the poker tracker.
+Sign-in uses Supabase Auth, shared with the poker tracker: Google's own button and One Tap
+(`signInWithIdToken`, so Google shows this app's domain) plus an email magic link. The Google
+OAuth client's Authorized JavaScript origins must include `http://localhost`,
+`http://localhost:5173` and `https://therecipeboard.vercel.app`.
 On first sign-in the app creates a `recipes.profiles` row from the Google name.
 
 ### Deploy (Vercel)
 
-Import the repo as a new Vercel project named `therecipeboard`, add `VITE_SUPABASE_URL`
-and `VITE_SUPABASE_KEY` as environment variables, and deploy. `vercel.json` sends every
+Import the repo as a new Vercel project named `therecipeboard`, add `VITE_SUPABASE_URL`,
+`VITE_SUPABASE_KEY` and `VITE_GOOGLE_CLIENT_ID` as environment variables, and deploy. `vercel.json` sends every
 path to `index.html` so client-side routes work on refresh.
 
 ## Database

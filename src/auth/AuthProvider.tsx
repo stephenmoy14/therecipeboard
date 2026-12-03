@@ -7,6 +7,7 @@ type AuthState = {
   session: Session | null
   user: User | null
   profile: Profile | null
+  profileError: string | null
   loading: boolean
   refreshProfile: () => Promise<void>
   signOut: () => Promise<void>
@@ -16,7 +17,9 @@ const AuthContext = createContext<AuthState | null>(null)
 
 // Accounts are shared with the poker tracker, so a signed-in user may not have a
 // recipes profile yet. Create one on first visit, seeded from their Google name.
-async function ensureProfile(user: User): Promise<Profile | null> {
+type ProfileResult = { profile: Profile | null; error: string | null }
+
+async function ensureProfile(user: User): Promise<ProfileResult> {
   const meta = user.user_metadata ?? {}
   const fallbackName =
     (meta.full_name as string | undefined) ??
@@ -43,14 +46,15 @@ async function ensureProfile(user: User): Promise<Profile | null> {
     .single()
   if (error) {
     console.error('Could not load profile', error)
-    return null
+    return { profile: null, error: insertError?.message ?? error.message }
   }
-  return data as Profile
+  return { profile: data as Profile, error: null }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [profileError, setProfileError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -72,9 +76,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!session) return
     let cancelled = false
-    ensureProfile(session.user).then((p) => {
+    ensureProfile(session.user).then((result) => {
       if (cancelled) return
-      setProfile(p)
+      setProfile(result.profile)
+      setProfileError(result.error)
       setLoading(false)
     })
     return () => {
@@ -88,9 +93,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     user: session?.user ?? null,
     profile,
+    profileError,
     loading,
     refreshProfile: async () => {
-      if (session) setProfile(await ensureProfile(session.user))
+      if (!session) return
+      const result = await ensureProfile(session.user)
+      setProfile(result.profile)
+      setProfileError(result.error)
     },
     signOut: async () => {
       await supabase.auth.signOut()
