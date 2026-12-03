@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { drivePickerConfigured, pickGoogleDocText } from '../lib/drivePicker'
 import { importFromUrl, scanCard, tidyText } from '../lib/importApi'
 import { parseRecipeText, type RecipeDraft } from '../lib/importText'
 
@@ -40,7 +41,7 @@ export function ImportPage() {
       <p className="muted">Whichever way you choose, you'll see it in the editor to check before saving.</p>
 
       <div className="tabs" role="tablist">
-        {([['link', 'From a website'], ['paste', 'Paste text'], ['scan', 'Scan a recipe card']] as [Tab, string][]).map(([key, label]) => (
+        {([['link', 'From a website'], ['paste', 'Paste or Google Doc'], ['scan', 'Scan a recipe card']] as [Tab, string][]).map(([key, label]) => (
           <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? 'active' : ''}
             onClick={() => { setTab(key); setError(null) }}>{label}</button>
         ))}
@@ -60,6 +61,26 @@ export function ImportPage() {
 
       {tab === 'paste' && (
         <div className="stack">
+          {drivePickerConfigured && (
+            <div className="row wrap">
+              <button className="btn" disabled={!!busy} onClick={async () => {
+                setBusy('drive')
+                setError(null)
+                try {
+                  const picked = await pickGoogleDocText()
+                  if (picked) setText(picked.text.trim())
+                } catch (e) {
+                  const msg = e instanceof Error ? e.message : String(e)
+                  if (msg !== 'Cancelled.') setError(msg)
+                } finally {
+                  setBusy(null)
+                }
+              }}>
+                {busy === 'drive' ? 'Opening Google Drive…' : '📄 Open a Google Doc'}
+              </button>
+              <span className="hint">The app can only read the doc you pick.</span>
+            </div>
+          )}
           <label className="field">
             <span>Recipe text</span>
             <textarea rows={14} value={text} onChange={(e) => setText(e.target.value)}

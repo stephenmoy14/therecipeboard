@@ -54,9 +54,23 @@ export function PrivacyPage() {
       <ul>
         <li><strong>Supabase</strong> stores the database, photos and sign-in accounts.</li>
         <li><strong>Vercel</strong> hosts the website.</li>
-        <li><strong>Google</strong> provides "Sign in with Google".</li>
+        <li><strong>Google</strong> provides "Sign in with Google" and, if you use them, Google Drive import and recipe-card reading (Gemini).</li>
       </ul>
       <p>They process data on our behalf under their own privacy and security terms.</p>
+
+      <h2>Google Drive and recipe-card scanning</h2>
+      <p>
+        If you choose "Open a Google Doc", you pick one document in Google's own file picker. The app reads only that
+        document's text, once, to fill in a recipe. It can't see anything else in your Drive and doesn't keep access to it.
+        The app's use of information received from Google APIs adheres to the{' '}
+        <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">
+          Google API Services User Data Policy
+        </a>, including the Limited Use requirements.
+      </p>
+      <p>
+        If you scan a recipe card, the photo is sent to Google's Gemini service to read the text. Under Google's free
+        tier, Google may use what's sent to improve its products, so only scan cards you're comfortable sharing that way.
+      </p>
 
       <h2>Cookies and storage</h2>
       <p>

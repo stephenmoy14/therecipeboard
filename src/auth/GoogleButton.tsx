@@ -29,7 +29,7 @@ declare global {
 const SCRIPT_SRC = 'https://accounts.google.com/gsi/client'
 let scriptPromise: Promise<void> | null = null
 
-function loadGoogleScript(): Promise<void> {
+export function loadGoogleScript(): Promise<void> {
   if (window.google?.accounts?.id) return Promise.resolve()
   scriptPromise ??= new Promise((resolve, reject) => {
     const script = document.createElement('script')
