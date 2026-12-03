@@ -1,13 +1,28 @@
 import { Link } from 'react-router-dom'
 import { formatMinutes, ownerPhotos, totalMinutes } from '../lib/recipes'
 import type { RecipeWithPhotos } from '../lib/types'
+import type { DragEvent } from 'react'
+
+export const RECIPE_DRAG_TYPE = 'application/x-recipe'
+export type DraggedRecipe = { id: string; title: string; owner_id: string; visibility: string }
 
 type Props = { recipe: RecipeWithPhotos; photoUrl?: string; byline?: string }
 
 export function RecipeCard({ recipe, photoUrl, byline }: Props) {
   const time = formatMinutes(totalMinutes(recipe))
   return (
-    <Link to={`/recipes/${recipe.id}`} className="card">
+    <Link
+      to={`/recipes/${recipe.id}`}
+      className="card"
+      draggable
+      onDragStart={(e: DragEvent) => {
+        // Dropped on a cookbook in the sidebar → added to it (see Layout).
+        e.dataTransfer.setData(RECIPE_DRAG_TYPE, JSON.stringify({
+          id: recipe.id, title: recipe.title, owner_id: recipe.owner_id, visibility: recipe.visibility,
+        }))
+        e.dataTransfer.effectAllowed = 'copy'
+      }}
+    >
       <div className="card-photo">
         {photoUrl ? <img src={photoUrl} alt="" loading="lazy" /> : <span className="card-photo-empty" aria-hidden="true">🍽</span>}
         {recipe.visibility === 'public' && <span className="badge badge-on-photo">Public</span>}

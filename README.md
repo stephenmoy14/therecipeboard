@@ -27,7 +27,8 @@ path to `index.html` so client-side routes work on refresh.
 
 All tables live in the `recipes` schema, inside the same Supabase project as the poker tracker.
 
-- `supabase/migrations/` — schema, access rules (RLS), triggers, server functions, photo bucket
+- `supabase/migrations/` — schema, access rules (RLS), triggers, server functions, photo bucket.
+  Apply new files in order (SQL Editor, or `supabase db push`); each one runs once.
 - `supabase/rls-tests/rls_test.sql` — access-rule tests; runs in a transaction and rolls back
 
 ### Run the tests
@@ -45,7 +46,7 @@ With plain Postgres (no Docker), using stand-ins for Supabase's `auth` and `stor
 ```sh
 createdb recipes_test
 psql -d recipes_test -f supabase/rls-tests/supabase_stubs.sql
-psql -d recipes_test -f supabase/migrations/20261203000000_recipes_schema.sql
+for f in supabase/migrations/*.sql; do psql -d recipes_test -f "$f"; done
 psql -d recipes_test -f supabase/rls-tests/rls_test.sql
 ```
 

@@ -1,7 +1,12 @@
 import { useState } from 'react'
+import type { DragEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { addRecipeToCookbook, canAddRecipe, canContribute, type CookbookSummary } from '../lib/cookbooks'
+import { useCookbooks } from '../lib/CookbooksProvider'
 import { Avatar } from './Avatar'
+import { RECIPE_DRAG_TYPE, type DraggedRecipe } from './RecipeCard'
+import { toast } from './Toast'
 
 const nav = [
   { to: '/', label: 'All Recipes', end: true },
@@ -12,7 +17,30 @@ const nav = [
 ]
 
 export function Layout() {
-  const { profile, signOut } = useAuth()
+  const { user, profile, signOut } = useAuth()
+  const { cookbooks, refresh } = useCookbooks()
+  const [dropTarget, setDropTarget] = useState<string | null>(null)
+
+  async function dropOn(cookbook: CookbookSummary, e: DragEvent) {
+    e.preventDefault()
+    setDropTarget(null)
+    const raw = e.dataTransfer.getData(RECIPE_DRAG_TYPE)
+    if (!raw || !user) return
+    const recipe = JSON.parse(raw) as DraggedRecipe
+    if (!canAddRecipe(recipe, user.id, cookbook)) {
+      toast(cookbook.is_public && recipe.owner_id === user.id
+        ? `"${recipe.title}" is private, and ${cookbook.name} is public.`
+        : `"${recipe.title}" is someone else's private recipe. Fork it to add a copy.`, 'error')
+      return
+    }
+    try {
+      await addRecipeToCookbook(cookbook.id, recipe.id, user.id)
+      toast(`Added "${recipe.title}" to ${cookbook.name}`)
+      refresh()
+    } catch (err) {
+      toast(err instanceof Error ? err.message : String(err), 'error')
+    }
+  }
   const [open, setOpen] = useState(false)
   const location = useLocation()
 
@@ -43,6 +71,34 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
+        {!!cookbooks?.length && (
+          <div className="sidebar-section">
+            <h4>Cookbooks</h4>
+            <nav>
+              {cookbooks.map((c) => {
+                const droppable = canContribute(c.role)
+                return (
+                  <NavLink
+                    key={c.id}
+                    to={`/cookbooks/${c.id}`}
+                    className={`nav-link nav-cookbook ${dropTarget === c.id ? 'drop-over' : ''}`}
+                    onDragOver={(e: DragEvent) => {
+                      if (!droppable || !e.dataTransfer.types.includes(RECIPE_DRAG_TYPE)) return
+                      e.preventDefault()
+                      e.dataTransfer.dropEffect = 'copy'
+                      setDropTarget(c.id)
+                    }}
+                    onDragLeave={() => setDropTarget((t) => (t === c.id ? null : t))}
+                    onDrop={(e: DragEvent) => droppable && dropOn(c, e)}
+                  >
+                    <span className="nav-cookbook-name">{c.name}</span>
+                    <span className="nav-count">{c.recipe_count}</span>
+                  </NavLink>
+                )
+              })}
+            </nav>
+          </div>
+        )}
         <div className="sidebar-actions">
           <Link to="/recipes/new" className="btn btn-primary">+ New recipe</Link>
           <Link to="/cookbooks/new" className="btn">+ New cookbook</Link>

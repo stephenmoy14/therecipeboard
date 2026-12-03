@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { AddToCookbookButton } from '../components/AddToCookbookButton'
 import { Avatar } from '../components/Avatar'
 import { scaledText } from '../lib/ingredients'
 import { deleteRecipe, formatMinutes, getProfileCards, getRecipe, ownerPhotos, totalMinutes } from '../lib/recipes'
@@ -125,12 +126,15 @@ export function RecipePage() {
             ? <span><strong>Total</strong> {formatMinutes(totalMinutes(recipe))}</span> : null}
           {recipe.tags.map((t) => <span key={t} className="tag">{t}</span>)}
         </div>
-        {isOwner && (
-          <div className="row recipe-actions">
-            <Link to={`/recipes/${recipe.id}/edit`} className="btn">Edit</Link>
-            <button className="btn btn-danger" onClick={onDelete}>Delete</button>
-          </div>
-        )}
+        <div className="row wrap recipe-actions">
+          <AddToCookbookButton recipe={recipe} />
+          {isOwner && (
+            <>
+              <Link to={`/recipes/${recipe.id}/edit`} className="btn">Edit</Link>
+              <button className="btn btn-danger" onClick={onDelete}>Delete</button>
+            </>
+          )}
+        </div>
       </header>
 
       {recipe.description && <p className="recipe-story">{recipe.description}</p>}

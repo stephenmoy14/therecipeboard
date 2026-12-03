@@ -20,9 +20,11 @@ insert into recipes.profiles (user_id, display_name) values (auth.uid(), 'Grandm
 insert into recipes.recipes (id, owner_id, title) values ('11111111-0000-0000-0000-000000000000', auth.uid(), 'Secret pie');
 insert into recipes.recipes (id, owner_id, title, visibility) values ('22222222-0000-0000-0000-000000000000', auth.uid(), 'Public soup', 'public');
 insert into recipes.cookbooks (id, owner_id, name) values ('f0000000-0000-0000-0000-000000000000', auth.uid(), 'Family');
+-- create a cookbook and read it back in one call (supabase-js .insert().select())
+insert into recipes.cookbooks (owner_id, name) values (auth.uid(), 'Scratch') returning id;
 insert into recipes.cookbook_recipes (cookbook_id, recipe_id) values ('f0000000-0000-0000-0000-000000000000', '11111111-0000-0000-0000-000000000000');
 insert into recipes.invites (cookbook_id, code, role) values ('f0000000-0000-0000-0000-000000000000', 'FAMCODE', 'contributor');
-select assert_ok((select role from recipes.cookbook_members where user_id = auth.uid()) = 'owner', 'creator becomes owner member');
+select assert_ok((select role from recipes.cookbook_members where user_id = auth.uid() and cookbook_id = 'f0000000-0000-0000-0000-000000000000') = 'owner', 'creator becomes owner member');
 select must_fail($$insert into recipes.invites (cookbook_id, code, role) values ('f0000000-0000-0000-0000-000000000000','X','owner')$$, 'invite cannot grant owner');
 
 -- ===== C (stranger) before joining anything =====

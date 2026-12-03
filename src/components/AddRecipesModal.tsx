@@ -1,0 +1,106 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useAuth } from '../auth/AuthProvider'
+import { addRecipeToCookbook, canAddRecipe, type Cookbook } from '../lib/cookbooks'
+import { listAllRecipes } from '../lib/recipes'
+import { matchesQuery, sortRecipes } from '../lib/search'
+import type { RecipeWithPhotos } from '../lib/types'
+import { useSignedUrls } from '../lib/useSignedUrls'
+import { coverThumbPath } from './RecipeCard'
+import { Modal } from './Modal'
+
+// Pick recipes to add to a cookbook. Recipes you can't add (someone else's
+// private recipe) are listed but disabled, with the reason.
+export function AddRecipesModal({ cookbook, existing, onClose, onAdded }: {
+  cookbook: Cookbook
+  existing: Set<string>
+  onClose: () => void
+  onAdded: () => void
+}) {
+  const { user } = useAuth()
+  const [recipes, setRecipes] = useState<RecipeWithPhotos[] | null>(null)
+  const [query, setQuery] = useState('')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!user) return
+    listAllRecipes(user.id)
+      .then((list) => setRecipes(sortRecipes(list, 'az')))
+      .catch((e: Error) => setError(e.message))
+  }, [user])
+
+  const candidates = useMemo(
+    () => (recipes ?? []).filter((r) => !existing.has(r.id) && matchesQuery(r, query)),
+    [recipes, existing, query],
+  )
+  const urls = useSignedUrls(candidates.map(coverThumbPath))
+
+  function toggle(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  async function add() {
+    if (!user) return
+    setSaving(true)
+    setError(null)
+    try {
+      for (const id of selected) await addRecipeToCookbook(cookbook.id, id, user.id)
+      onAdded()
+      onClose()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal title={`Add recipes to ${cookbook.name}`} onClose={onClose} wide>
+      <input type="search" className="search full" placeholder="Search your recipes…" value={query}
+        onChange={(e) => setQuery(e.target.value)} autoFocus />
+
+      {!recipes && !error && <p className="muted">Loading…</p>}
+      {recipes && candidates.length === 0 && (
+        <p className="muted">{recipes.length ? 'Everything that matches is already in this cookbook.' : 'You have no recipes yet.'}</p>
+      )}
+
+      <ul className="picker">
+        {candidates.map((r) => {
+          const allowed = !!user && canAddRecipe(r, user.id, cookbook)
+          const path = coverThumbPath(r)
+          return (
+            <li key={r.id}>
+              <label className={allowed ? '' : 'disabled'}>
+                <input type="checkbox" disabled={!allowed} checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
+                <span className="picker-thumb">{path && urls[path] && <img src={urls[path]} alt="" />}</span>
+                <span className="picker-text">
+                  <strong>{r.title}</strong>
+                  {!allowed && (
+                    <span className="muted block">
+                      {cookbook.is_public && r.owner_id === user?.id
+                        ? 'Private — make it public to add it to a public cookbook'
+                        : "Someone else's private recipe — fork it to add a copy"}
+                    </span>
+                  )}
+                </span>
+              </label>
+            </li>
+          )
+        })}
+      </ul>
+
+      {error && <p className="error">{error}</p>}
+      <div className="modal-actions">
+        <button className="btn" onClick={onClose}>Cancel</button>
+        <button className="btn btn-primary" disabled={!selected.size || saving} onClick={add}>
+          {saving ? 'Adding…' : selected.size ? `Add ${selected.size} ${selected.size === 1 ? 'recipe' : 'recipes'}` : 'Add'}
+        </button>
+      </div>
+    </Modal>
+  )
+}
