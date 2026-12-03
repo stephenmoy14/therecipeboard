@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { AddToCookbookButton } from '../components/AddToCookbookButton'
 import { Avatar } from '../components/Avatar'
+import { Comments } from '../components/Comments'
 import { scaledText } from '../lib/ingredients'
 import { deleteRecipe, formatMinutes, getProfileCards, getRecipe, ownerPhotos, totalMinutes } from '../lib/recipes'
 import type { ProfileCard, RecipeWithPhotos } from '../lib/types'
@@ -185,6 +186,8 @@ export function RecipePage() {
           </ol>
         </section>
       </div>
+
+      <Comments recipe={recipe} />
     </article>
   )
 }

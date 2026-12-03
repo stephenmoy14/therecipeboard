@@ -6,13 +6,13 @@ import type { DragEvent } from 'react'
 export const RECIPE_DRAG_TYPE = 'application/x-recipe'
 export type DraggedRecipe = { id: string; title: string; owner_id: string; visibility: string }
 
-type Props = { recipe: RecipeWithPhotos; photoUrl?: string; byline?: string }
+type Props = { recipe: RecipeWithPhotos; photoUrl?: string; byline?: string; fromCookbook?: string }
 
-export function RecipeCard({ recipe, photoUrl, byline }: Props) {
+export function RecipeCard({ recipe, photoUrl, byline, fromCookbook }: Props) {
   const time = formatMinutes(totalMinutes(recipe))
   return (
     <Link
-      to={`/recipes/${recipe.id}`}
+      to={fromCookbook ? `/recipes/${recipe.id}?cookbook=${fromCookbook}` : `/recipes/${recipe.id}`}
       className="card"
       draggable
       onDragStart={(e: DragEvent) => {

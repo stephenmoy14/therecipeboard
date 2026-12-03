@@ -147,7 +147,7 @@ export function CookbookPage() {
             const path = coverThumbPath(r)
             return (
               <div key={link.id} className="card-wrap">
-                <RecipeCard recipe={r} photoUrl={path ? urls[path] : undefined}
+                <RecipeCard recipe={r} photoUrl={path ? urls[path] : undefined} fromCookbook={cookbook.id}
                   byline={r.owner_id !== userId ? owners[r.owner_id]?.display_name : undefined} />
                 {removable && (
                   <button className="card-remove" onClick={() => remove(link)} aria-label={`Remove ${r.title} from this cookbook`}
