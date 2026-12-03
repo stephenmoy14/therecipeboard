@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { ingredientsToText, parseIngredients, parseSteps, parseTags } from '../lib/ingredients'
+import type { RecipeDraft } from '../lib/importText'
 import { getRecipe, ownerPhotos, saveRecipe, type GalleryItem } from '../lib/recipes'
 import type { RecipePhoto } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
@@ -38,6 +39,27 @@ export function RecipeEditorPage() {
   const [progress, setProgress] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const location = useLocation()
+
+  // Arriving from Import with a filled-in draft.
+  useEffect(() => {
+    const draft = (location.state as { draft?: RecipeDraft } | null)?.draft
+    if (!isNew || !draft) return
+    setTitle(draft.title ?? '')
+    const credit = draft.source_url ? `Original recipe: ${draft.source_url}` : ''
+    setDescription([draft.description, credit].filter(Boolean).join('\n\n'))
+    setSourceName(draft.source_name ?? '')
+    setServings(draft.servings ? String(draft.servings) : '')
+    setPrepMin(draft.prep_min ? String(draft.prep_min) : '')
+    setCookMin(draft.cook_min ? String(draft.cook_min) : '')
+    setIngredientsText((draft.ingredients ?? []).join('\n'))
+    setStepsText((draft.steps ?? []).join('\n'))
+    setTagsText((draft.tags ?? []).join(', '))
+    setGallery((draft.images ?? []).map((file) => ({
+      kind: 'new', file, previewUrl: URL.createObjectURL(file), key: crypto.randomUUID(),
+    })))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNew, location.key])
 
   useEffect(() => {
     if (!id || !user) return
@@ -143,6 +165,7 @@ export function RecipeEditorPage() {
     <section className="page editor">
       <div className="page-header">
         <h1>{isNew ? 'New recipe' : 'Edit recipe'}</h1>
+        {isNew && <Link to="/recipes/import" className="btn">Import from a link, text or card</Link>}
       </div>
 
       <form onSubmit={submit} className="stack">

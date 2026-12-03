@@ -12,6 +12,7 @@ import { CookModePage } from './pages/CookModePage'
 import { PrintCookbookPage } from './pages/PrintCookbookPage'
 import { PrintRecipePage } from './pages/PrintRecipePage'
 import { ExplorePage } from './pages/ExplorePage'
+import { ImportPage } from './pages/ImportPage'
 import { JoinPage } from './pages/JoinPage'
 import { MealPlanPage } from './pages/MealPlanPage'
 import { NewCookbookPage } from './pages/NewCookbookPage'
@@ -70,6 +71,7 @@ function AppRoutes() {
             <Route path="saved" element={<SavedPage />} />
             <Route path="plan" element={<MealPlanPage />} />
             <Route path="recipes/new" element={<RecipeEditorPage />} />
+            <Route path="recipes/import" element={<ImportPage />} />
             <Route path="recipes/:id/edit" element={<RecipeEditorPage />} />
             <Route path="recipes/:id/history" element={<RecipeHistoryPage />} />
             <Route path="settings" element={<SettingsPage />} />
@@ -79,6 +81,7 @@ function AppRoutes() {
           <>
             {/* Keep "new" from being read as an id by the public routes above. */}
             <Route path="recipes/new" element={<SignInPage />} />
+            <Route path="recipes/import" element={<SignInPage />} />
             <Route path="cookbooks/new" element={<SignInPage />} />
             <Route path="*" element={<SignInPage />} />
           </>

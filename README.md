@@ -17,6 +17,18 @@ OAuth client's Authorized JavaScript origins must include `http://localhost`,
 `http://localhost:5173` and `https://therecipeboard.vercel.app`.
 On first sign-in the app creates a `recipes.profiles` row from the Google name.
 
+### Server functions (`/api`)
+
+Two small Vercel functions, plain JavaScript, only callable by signed-in users:
+
+- `api/import-url.js` reads a recipe from a web page (schema.org Recipe data) and brings its photo.
+- `api/scan.js` reads recipe-card photos, or tidies pasted text, with Google's Gemini API.
+  Needs `GEMINI_API_KEY` (from aistudio.google.com) in the Vercel environment variables.
+  Optional `GEMINI_MODEL` pins a model; default `gemini-flash-latest`.
+
+`npm run dev` doesn't run these. To try import or scanning locally, use `npx vercel dev`
+(with the same environment variables in `.env.local`).
+
 ### Deploy (Vercel)
 
 Import the repo as a new Vercel project named `therecipeboard`, add `VITE_SUPABASE_URL`,
