@@ -55,7 +55,7 @@ export function AddToCookbookButton({ recipe }: { recipe: Recipe }) {
           {!allowed ? (
             <p className="muted">
               This is someone else's private recipe, so it can only live in the cookbooks it was shared in.
-              Fork it to get your own copy you can add anywhere.
+              Make a copy to get your own version you can add anywhere.
             </p>
           ) : targets.length === 0 ? (
             <div className="stack">

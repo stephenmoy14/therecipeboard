@@ -84,7 +84,7 @@ export function AddRecipesModal({ cookbook, existing, onClose, onAdded }: {
                     <span className="muted block">
                       {cookbook.is_public && r.owner_id === user?.id
                         ? 'Private — make it public to add it to a public cookbook'
-                        : "Someone else's private recipe — fork it to add a copy"}
+                        : "Someone else's private recipe — make a copy to add it"}
                     </span>
                   )}
                 </span>

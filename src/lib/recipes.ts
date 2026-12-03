@@ -1,5 +1,5 @@
-import { db } from './supabase'
-import { removePhotoFiles, uploadRecipePhoto } from './photos'
+import { db, supabase } from './supabase'
+import { BUCKET, removePhotoFiles, uploadRecipePhoto } from './photos'
 import type { ProfileCard, Recipe, RecipeInput, RecipePhoto, RecipeWithPhotos } from './types'
 
 export function ownerPhotos(recipe: { recipe_photos?: RecipePhoto[] }): RecipePhoto[] {
@@ -138,4 +138,39 @@ export async function deleteRecipe(recipe: RecipeWithPhotos): Promise<void> {
   await removePhotoFiles((recipe.recipe_photos ?? []).flatMap((p) => [p.storage_path, p.thumb_path]))
   const { error } = await db.from('recipes').delete().eq('id', recipe.id)
   if (error) throw error
+}
+
+// "Make a copy": the database copies the text (and sets the "Adapted from"
+// credit and the stay-private flag); the app copies the owner's photos.
+export async function copyRecipe(source: RecipeWithPhotos): Promise<string> {
+  const { data, error } = await db.rpc('fork_recipe', { p_recipe_id: source.id })
+  if (error) throw error
+  const newId = data as string
+
+  const bucket = supabase.storage.from(BUCKET)
+  const photos = ownerPhotos(source)
+  for (let position = 0; position < photos.length; position++) {
+    const photo = photos[position]
+    try {
+      const copied: { storage_path: string; thumb_path: string | null } = { storage_path: '', thumb_path: null }
+      for (const key of ['storage_path', 'thumb_path'] as const) {
+        const from = photo[key]
+        if (!from) continue
+        const { data: blob, error: dlError } = await bucket.download(from)
+        if (dlError || !blob) throw dlError ?? new Error('Download failed')
+        const to = `${newId}/${from.split('/').pop()}`
+        const { error: upError } = await bucket.upload(to, blob, { contentType: blob.type, cacheControl: '31536000' })
+        if (upError) throw upError
+        copied[key] = to
+      }
+      const { error: rowError } = await db
+        .from('recipe_photos')
+        .insert({ recipe_id: newId, ...copied, position, kind: 'owner' })
+      if (rowError) throw rowError
+    } catch (e) {
+      // A missing photo shouldn't lose the copy; the text is already saved.
+      console.error('Could not copy a photo', e)
+    }
+  }
+  return newId
 }

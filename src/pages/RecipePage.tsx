@@ -5,6 +5,7 @@ import { AddToCookbookButton } from '../components/AddToCookbookButton'
 import { Avatar } from '../components/Avatar'
 import { Comments } from '../components/Comments'
 import { LikeSaveButtons } from '../components/LikeSaveButtons'
+import { MakeCopyButton } from '../components/MakeCopyButton'
 import { scaledText } from '../lib/ingredients'
 import { deleteRecipe, formatMinutes, getProfileCards, getRecipe, ownerPhotos, totalMinutes } from '../lib/recipes'
 import type { ProfileCard, RecipeWithPhotos } from '../lib/types'
@@ -119,6 +120,7 @@ export function RecipePage() {
             Adapted from{' '}
             {recipe.forked_from_id ? <Link to={`/recipes/${recipe.forked_from_id}`}>the original</Link> : 'a recipe'}
             {originalAuthor && <> by {originalAuthor.display_name}</>}
+            {recipe.from_private && isOwner && <> · stays private because the original is a family recipe</>}
           </p>
         )}
         <div className="recipe-meta">
@@ -131,6 +133,7 @@ export function RecipePage() {
         <div className="row wrap recipe-actions">
           <LikeSaveButtons recipe={recipe} />
           <AddToCookbookButton recipe={recipe} />
+          {!isOwner && <MakeCopyButton recipe={recipe} owner={owner} />}
           {isOwner && (
             <>
               <Link to={`/recipes/${recipe.id}/edit`} className="btn">Edit</Link>

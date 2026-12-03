@@ -45,7 +45,7 @@ export function PrivacyPage() {
           public, anyone can see your name, bio and public recipes; otherwise others see "A home cook".
         </li>
         <li>
-          Once something is public, others may copy it, for example by forking a recipe or taking a
+          Once something is public, others may copy it, for example by making a copy of a recipe or taking a
           screenshot. Making it private again stops new access but can't undo copies.
         </li>
       </ul>

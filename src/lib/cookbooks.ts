@@ -161,7 +161,7 @@ export async function addRecipeToCookbook(cookbookId: string, recipeId: string, 
     .insert({ cookbook_id: cookbookId, recipe_id: recipeId, added_by: userId, position })
   if (error) {
     if (error.code === '23505') return // already in this cookbook
-    if (error.code === '42501') throw new Error("You can't add this recipe here. Only your own or public recipes can go in a cookbook — fork it first.")
+    if (error.code === '42501') throw new Error("You can't add this recipe here. Only your own or public recipes can go in a cookbook — make a copy first.")
     throw error
   }
 }

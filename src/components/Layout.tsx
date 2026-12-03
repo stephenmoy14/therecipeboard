@@ -30,7 +30,7 @@ export function Layout() {
     if (!canAddRecipe(recipe, user.id, cookbook)) {
       toast(cookbook.is_public && recipe.owner_id === user.id
         ? `"${recipe.title}" is private, and ${cookbook.name} is public.`
-        : `"${recipe.title}" is someone else's private recipe. Fork it to add a copy.`, 'error')
+        : `"${recipe.title}" is someone else's private recipe. Make a copy to add it.`, 'error')
       return
     }
     try {
