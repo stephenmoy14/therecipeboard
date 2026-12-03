@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { AddToCookbookButton } from '../components/AddToCookbookButton'
 import { Avatar } from '../components/Avatar'
 import { Comments } from '../components/Comments'
+import { LikeSaveButtons } from '../components/LikeSaveButtons'
 import { scaledText } from '../lib/ingredients'
 import { deleteRecipe, formatMinutes, getProfileCards, getRecipe, ownerPhotos, totalMinutes } from '../lib/recipes'
 import type { ProfileCard, RecipeWithPhotos } from '../lib/types'
@@ -128,6 +129,7 @@ export function RecipePage() {
           {recipe.tags.map((t) => <span key={t} className="tag">{t}</span>)}
         </div>
         <div className="row wrap recipe-actions">
+          <LikeSaveButtons recipe={recipe} />
           <AddToCookbookButton recipe={recipe} />
           {isOwner && (
             <>

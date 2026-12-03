@@ -6,9 +6,16 @@ import type { DragEvent } from 'react'
 export const RECIPE_DRAG_TYPE = 'application/x-recipe'
 export type DraggedRecipe = { id: string; title: string; owner_id: string; visibility: string }
 
-type Props = { recipe: RecipeWithPhotos; photoUrl?: string; byline?: string; fromCookbook?: string }
+type Props = {
+  recipe: RecipeWithPhotos
+  photoUrl?: string
+  byline?: string
+  fromCookbook?: string
+  likes?: number
+  hidePublicBadge?: boolean
+}
 
-export function RecipeCard({ recipe, photoUrl, byline, fromCookbook }: Props) {
+export function RecipeCard({ recipe, photoUrl, byline, fromCookbook, likes, hidePublicBadge }: Props) {
   const time = formatMinutes(totalMinutes(recipe))
   return (
     <Link
@@ -25,12 +32,13 @@ export function RecipeCard({ recipe, photoUrl, byline, fromCookbook }: Props) {
     >
       <div className="card-photo">
         {photoUrl ? <img src={photoUrl} alt="" loading="lazy" /> : <span className="card-photo-empty" aria-hidden="true">🍽</span>}
-        {recipe.visibility === 'public' && <span className="badge badge-on-photo">Public</span>}
+        {recipe.visibility === 'public' && !hidePublicBadge && <span className="badge badge-on-photo">Public</span>}
       </div>
       <div className="card-body">
         <h3>{recipe.title}</h3>
         {byline && <p className="card-byline">by {byline}</p>}
         <div className="card-meta">
+          {!!likes && <span className="card-likes">♥ {likes}</span>}
           {time && <span>{time}</span>}
           {recipe.tags.slice(0, 3).map((t) => <span key={t} className="tag">{t}</span>)}
         </div>

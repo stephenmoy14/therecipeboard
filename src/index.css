@@ -314,6 +314,13 @@ a { color: inherit; text-decoration: none; }
 .comment-form { display: flex; gap: 10px; align-items: flex-end; }
 .comment-form textarea { flex: 1; }
 
+/* Likes and saves */
+.page-sub { margin: 4px 0 0; }
+.btn-liked { color: #c2410c; border-color: #f3c7b5; background: #fff4ee; }
+.btn-saved { color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft); }
+.like-count { font-size: 14px; align-self: center; }
+.card-likes { color: #c2410c; font-weight: 500; }
+
 @media (max-width: 860px) {
   .field-row { grid-template-columns: 1fr 1fr; }
   .recipe-header h1 { font-size: 1.8rem; }

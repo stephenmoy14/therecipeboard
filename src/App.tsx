@@ -14,6 +14,8 @@ import { CookbooksProvider } from './lib/CookbooksProvider'
 import { Toaster } from './components/Toast'
 import { JoinPage } from './pages/JoinPage'
 import { SharedPage } from './pages/SharedPage'
+import { ExplorePage } from './pages/ExplorePage'
+import { SavedPage } from './pages/SavedPage'
 import { PrivacyPage } from './pages/legal/PrivacyPage'
 import { TermsPage } from './pages/legal/TermsPage'
 
@@ -34,8 +36,8 @@ function Routed() {
         <Route path="cookbooks/new" element={<NewCookbookPage />} />
         <Route path="cookbooks/:id" element={<CookbookPage />} />
         <Route path="shared" element={<SharedPage />} />
-        <Route path="saved" element={<Placeholder title="Saved" note="Coming in step 8." />} />
-        <Route path="explore" element={<Placeholder title="Explore" note="Coming in step 8." />} />
+        <Route path="saved" element={<SavedPage />} />
+        <Route path="explore" element={<ExplorePage />} />
         <Route path="recipes/new" element={<RecipeEditorPage />} />
         <Route path="recipes/:id" element={<RecipePage />} />
         <Route path="recipes/:id/edit" element={<RecipeEditorPage />} />
