@@ -8,7 +8,9 @@ import { json, requireUser } from './_lib/auth.js'
 // "gemini-flash-latest" always points to Google's newest Flash model; set
 // GEMINI_MODEL to pin a specific version instead.
 const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest'
-const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`
+// Used when the main model is overloaded. Lighter and usually less busy.
+const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || 'gemini-flash-lite-latest'
+const endpoint = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
 
 const SCHEMA = {
   type: 'OBJECT',
@@ -71,31 +73,56 @@ export async function POST(request) {
     return json({ error: 'Send photos or text.' }, 400)
   }
 
+  const payload = JSON.stringify({
+    contents: [{ role: 'user', parts }],
+    // No temperature/top_p/top_k: newer Gemini models reject those parameters.
+    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA },
+  })
+
+  // Google's newest model is sometimes overloaded (503) or briefly failing (500).
+  // Retry once, then try the lighter fallback model, all within ~50 seconds.
+  const attempts = [
+    { model: MODEL, wait: 0 },
+    { model: MODEL, wait: 1500 },
+    { model: FALLBACK_MODEL, wait: 500 },
+    { model: FALLBACK_MODEL, wait: 2500 },
+  ]
+  const started = Date.now()
   let res
-  try {
-    res = await fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts }],
-        // No temperature/top_p/top_k: newer Gemini models reject those parameters.
-        generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA },
-      }),
-      signal: AbortSignal.timeout(55_000),
-    })
-  } catch {
-    return json({ error: 'The reading service didn’t answer. Try again.' }, 504)
+  let usedModel = MODEL
+  for (const attempt of attempts) {
+    if (attempt.wait) await new Promise((r) => setTimeout(r, attempt.wait))
+    const left = 52_000 - (Date.now() - started)
+    if (left < 5_000) break
+    usedModel = attempt.model
+    try {
+      res = await fetch(endpoint(attempt.model), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+        body: payload,
+        signal: AbortSignal.timeout(left),
+      })
+    } catch {
+      res = undefined
+      continue // timed out or network error: try the next option
+    }
+    if (![500, 503].includes(res.status)) break
+    console.warn('Gemini busy', attempt.model, res.status)
   }
+  if (!res) return json({ error: 'The reading service didn’t answer. Try again in a minute.' }, 504)
 
   if (!res.ok) {
     const detail = await res.text().catch(() => '')
-    console.error('Gemini error', MODEL, res.status, detail.slice(0, 2000))
+    console.error('Gemini error', usedModel, res.status, detail.slice(0, 2000))
+    if (res.status === 503 || res.status === 500) {
+      return json({ error: 'Google’s reading service is very busy right now. Please try again in a few minutes.' }, 503)
+    }
     let googleMessage = ''
     try { googleMessage = JSON.parse(detail)?.error?.message ?? '' } catch { /* not JSON */ }
     if (res.status === 429) return json({ error: 'Too many scans right now. Wait a minute and try again.' }, 429)
     if (res.status === 400 && /api key/i.test(googleMessage)) return json({ error: 'The Gemini API key isn’t valid. Check GEMINI_API_KEY in Vercel.' }, 502)
     if (res.status === 403) return json({ error: 'Gemini refused the request (403). Check the API key’s project and restrictions.' }, 502)
-    if (res.status === 404) return json({ error: `Gemini model “${MODEL}” wasn’t found. Set GEMINI_MODEL in Vercel to a current model.` }, 502)
+    if (res.status === 404) return json({ error: `Gemini model “${usedModel}” wasn’t found. Set GEMINI_MODEL (or GEMINI_FALLBACK_MODEL) in Vercel to a current model.` }, 502)
     // Pass Google's own message along so problems can be diagnosed.
     return json({ error: `Gemini returned an error (${res.status})${googleMessage ? `: ${googleMessage.slice(0, 300)}` : ''}` }, 502)
   }

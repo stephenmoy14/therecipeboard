@@ -24,7 +24,8 @@ Two small Vercel functions, plain JavaScript, only callable by signed-in users:
 - `api/import-url.js` reads a recipe from a web page (schema.org Recipe data) and brings its photo.
 - `api/scan.js` reads recipe-card photos, or tidies pasted text, with Google's Gemini API.
   Needs `GEMINI_API_KEY` (from aistudio.google.com) in the Vercel environment variables.
-  Optional `GEMINI_MODEL` pins a model; default `gemini-flash-latest`.
+  Optional `GEMINI_MODEL` pins a model (default `gemini-flash-latest`); when it is overloaded the
+  function retries, then falls back to `GEMINI_FALLBACK_MODEL` (default `gemini-flash-lite-latest`).
 
 `npm run dev` doesn't run these. To try import or scanning locally, use `npx vercel dev`
 (with the same environment variables in `.env.local`).
