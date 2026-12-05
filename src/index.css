@@ -319,6 +319,9 @@ a.plan-title:hover { color: var(--accent); }
 .danger-zone h2 { font-size: 1.2rem; margin-bottom: 4px; }
 .danger-zone p { margin: 0 0 12px; }
 
+/* New recipe: start from an import */
+.start-from { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -8px 0 24px; padding: 12px; background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; }
+
 /* Moderation */
 .badge-bottom { top: auto; bottom: 38px; }
 .stack-tight { display: flex; flex-direction: column; gap: 8px; }

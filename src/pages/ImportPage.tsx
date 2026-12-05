@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { drivePickerConfigured, pickGoogleDocText } from '../lib/drivePicker'
 import { importFromUrl, scanImages, tidyText, type ScanKind } from '../lib/importApi'
 import { parseRecipeText, type RecipeDraft } from '../lib/importText'
@@ -10,7 +10,9 @@ type Tab = 'link' | 'paste' | 'scan'
 // Every route ends in the normal editor, filled in, so you can check it first.
 export function ImportPage() {
   const navigate = useNavigate()
-  const [tab, setTab] = useState<Tab>('link')
+  const [params] = useSearchParams()
+  const initialTab = params.get('tab')
+  const [tab, setTab] = useState<Tab>(initialTab === 'paste' || initialTab === 'scan' ? initialTab : 'link')
   const [url, setUrl] = useState('')
   const [text, setText] = useState('')
   const [cards, setCards] = useState<File[]>([])

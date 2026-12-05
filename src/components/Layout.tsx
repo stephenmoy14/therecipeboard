@@ -104,6 +104,7 @@ export function Layout() {
         )}
         <div className="sidebar-actions">
           <Link to="/recipes/new" className="btn btn-primary">+ New recipe</Link>
+          <Link to="/recipes/import?tab=scan" className="btn">📷 Add from photo or link</Link>
           <Link to="/cookbooks/new" className="btn">+ New cookbook</Link>
         </div>
         <div className="sidebar-footer">

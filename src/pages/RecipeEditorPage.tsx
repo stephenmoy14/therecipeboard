@@ -173,8 +173,15 @@ export function RecipeEditorPage() {
     <section className="page editor">
       <div className="page-header">
         <h1>{isNew ? 'New recipe' : 'Edit recipe'}</h1>
-        {isNew && <Link to="/recipes/import" className="btn">Import from a link, text or card</Link>}
       </div>
+      {isNew && (
+        <div className="start-from">
+          <span className="muted">Start from:</span>
+          <Link to="/recipes/import?tab=scan" className="btn">📷 Photo or screenshot</Link>
+          <Link to="/recipes/import?tab=link" className="btn">🔗 Website link</Link>
+          <Link to="/recipes/import?tab=paste" className="btn">📄 Pasted text or Google Doc</Link>
+        </div>
+      )}
 
       <form onSubmit={submit} className="stack">
         <label className="field">

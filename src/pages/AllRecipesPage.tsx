@@ -84,7 +84,10 @@ export function AllRecipesPage() {
     <section className="page">
       <div className="page-header">
         <h1>All Recipes</h1>
-        <Link to="/recipes/new" className="btn btn-primary">+ New recipe</Link>
+        <div className="row wrap">
+          <Link to="/recipes/import?tab=scan" className="btn">📷 From photo or link</Link>
+          <Link to="/recipes/new" className="btn btn-primary">+ New recipe</Link>
+        </div>
       </div>
 
       {error && <p className="error">{error}</p>}
