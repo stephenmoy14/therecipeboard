@@ -49,7 +49,7 @@ function readQty(s: string): { qty: number; rest: string } | null {
   return null
 }
 
-function isGroupHeader(line: string): string | null {
+export function isGroupHeader(line: string): string | null {
   const hash = line.match(/^#+\s*(.+)$/)
   if (hash) return hash[1].trim()
   if (line.endsWith(':') && !/^\d|^[½⅓⅔¼¾⅛⅜⅝⅞⅕]/.test(line)) return line.slice(0, -1).trim()
@@ -157,4 +157,64 @@ export function parseTags(value: string): string[] {
     if (tag) seen.add(tag)
   }
   return [...seen].slice(0, 20)
+}
+
+// ---- Row editor ----------------------------------------------------------
+// The editor shows one row per ingredient or step; section rows ("Crust")
+// group the ingredients below them. Saved data is unchanged.
+
+export type Row = { id: string; kind: 'item' | 'section'; text: string }
+
+const newId = () => Math.random().toString(36).slice(2, 10)
+export const newRow = (kind: Row['kind'] = 'item', text = ''): Row => ({ id: newId(), kind, text })
+
+export function ingredientsToRows(list: Ingredient[]): Row[] {
+  const rows: Row[] = []
+  let group: string | null = null
+  for (const ing of list) {
+    if (ing.group !== group) {
+      if (ing.group) rows.push(newRow('section', ing.group))
+      group = ing.group
+    }
+    rows.push(newRow('item', ing.text))
+  }
+  return rows
+}
+
+export function rowsToIngredients(rows: Row[]): Ingredient[] {
+  const out: Ingredient[] = []
+  let group: string | null = null
+  for (const row of rows) {
+    const text = row.text.trim()
+    if (row.kind === 'section') {
+      group = text.replace(/:$/, '') || null
+      continue
+    }
+    if (text) out.push(parseIngredientLine(text, group))
+  }
+  return out
+}
+
+export const stepsToRows = (steps: Step[]): Row[] => steps.map((s) => newRow('item', s.text))
+
+export function rowsToSteps(rows: Row[]): Step[] {
+  return rows
+    .filter((r) => r.kind === 'item')
+    .map((r) => r.text.trim().replace(/^(?:step\s*)?\d+[.):]\s*/i, ''))
+    .filter(Boolean)
+    .map((text) => ({ text }))
+}
+
+// Lines pasted or imported → rows. "Crust:" or "# Crust" become section rows
+// when sections are allowed; list markers and step numbers are stripped.
+export function linesToRows(lines: string[], allowSections: boolean): Row[] {
+  const rows: Row[] = []
+  for (const raw of lines) {
+    const line = raw.trim().replace(/^[-*•▢□☐]\s*/, '')
+    if (!line) continue
+    const header = allowSections ? isGroupHeader(line) : null
+    if (header) rows.push(newRow('section', header))
+    else rows.push(newRow('item', allowSections ? line : line.replace(/^(?:step\s*)?\d+[.):]\s*/i, '')))
+  }
+  return rows
 }

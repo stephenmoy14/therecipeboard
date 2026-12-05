@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { ingredientsToText, parseIngredients, parseSteps, parseTags } from '../lib/ingredients'
+import {
+  ingredientsToRows, linesToRows, newRow, parseTags, rowsToIngredients, rowsToSteps, stepsToRows, type Row,
+} from '../lib/ingredients'
+import { ListEditor } from '../components/ListEditor'
 import type { RecipeDraft } from '../lib/importText'
 import { galleryHasImported, getRecipe, ownerPhotos, saveRecipe, type GalleryItem } from '../lib/recipes'
 import type { RecipePhoto } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
+
+const atLeastOne = (rows: Row[]): Row[] => (rows.length ? rows : [newRow()])
 
 function toInt(value: string): number | null {
   const n = parseInt(value, 10)
@@ -29,8 +34,8 @@ export function RecipeEditorPage() {
   const [servings, setServings] = useState('')
   const [prepMin, setPrepMin] = useState('')
   const [cookMin, setCookMin] = useState('')
-  const [ingredientsText, setIngredientsText] = useState('')
-  const [stepsText, setStepsText] = useState('')
+  const [ingredientRows, setIngredientRows] = useState<Row[]>(() => [newRow()])
+  const [stepRows, setStepRows] = useState<Row[]>(() => [newRow()])
   const [tagsText, setTagsText] = useState('')
   const [isPublic, setIsPublic] = useState(false)
   const [gallery, setGallery] = useState<GalleryItem[]>([])
@@ -53,8 +58,8 @@ export function RecipeEditorPage() {
     setServings(draft.servings ? String(draft.servings) : '')
     setPrepMin(draft.prep_min ? String(draft.prep_min) : '')
     setCookMin(draft.cook_min ? String(draft.cook_min) : '')
-    setIngredientsText((draft.ingredients ?? []).join('\n'))
-    setStepsText((draft.steps ?? []).join('\n'))
+    setIngredientRows(atLeastOne(linesToRows(draft.ingredients ?? [], true)))
+    setStepRows(atLeastOne(linesToRows(draft.steps ?? [], false)))
     setTagsText((draft.tags ?? []).join(', '))
     setImportedFrom(draft.source_url ?? null)
     setGallery((draft.images ?? []).map((file) => ({
@@ -75,8 +80,8 @@ export function RecipeEditorPage() {
         setServings(r.servings?.toString() ?? '')
         setPrepMin(r.prep_min?.toString() ?? '')
         setCookMin(r.cook_min?.toString() ?? '')
-        setIngredientsText(ingredientsToText(r.ingredients ?? []))
-        setStepsText((r.steps ?? []).map((s) => s.text).join('\n'))
+        setIngredientRows(atLeastOne(ingredientsToRows(r.ingredients ?? [])))
+        setStepRows(atLeastOne(stepsToRows(r.steps ?? [])))
         setTagsText(r.tags.join(', '))
         setIsPublic(r.visibility === 'public')
         setFromPrivate(r.from_private)
@@ -144,8 +149,8 @@ export function RecipeEditorPage() {
           servings: toInt(servings) || null,
           prep_min: toInt(prepMin),
           cook_min: toInt(cookMin),
-          ingredients: parseIngredients(ingredientsText),
-          steps: parseSteps(stepsText),
+          ingredients: rowsToIngredients(ingredientRows),
+          steps: rowsToSteps(stepRows),
           tags: parseTags(tagsText),
           visibility: isPublic && !fromPrivate && !hasImportedPhotos ? 'public' : 'private',
         },
@@ -245,19 +250,22 @@ export function RecipeEditorPage() {
           <span className="hint">The first photo is the cover. Photos are resized before upload.</span>
         </div>
 
-        <label className="field">
+        <div className="field">
           <span>Ingredients</span>
-          <textarea rows={10} value={ingredientsText} onChange={(e) => setIngredientsText(e.target.value)}
-            placeholder={'Crust:\n2 1/2 cups flour\n1 cup cold butter, cubed\n\nFilling:\n6 apples, sliced\n3/4 cup sugar'} />
-          <span className="hint">One per line. Start a section with a line ending in a colon, like “Crust:”.</span>
-        </label>
+          <ListEditor rows={ingredientRows} onChange={setIngredientRows} itemLabel="ingredient" allowSections
+            placeholder="2 1/2 cups flour" />
+          <span className="hint">
+            One ingredient per row; press Enter for the next. Use “Add section” for parts like Crust and Filling.
+            You can paste a whole list into a row.
+          </span>
+        </div>
 
-        <label className="field">
+        <div className="field">
           <span>Steps</span>
-          <textarea rows={10} value={stepsText} onChange={(e) => setStepsText(e.target.value)}
-            placeholder={'Heat the oven to 425°F.\nMix the flour and butter until crumbly.\n…'} />
-          <span className="hint">One step per line. Numbers are added for you.</span>
-        </label>
+          <ListEditor rows={stepRows} onChange={setStepRows} itemLabel="step" numbered multiline
+            placeholder="Heat the oven to 425°F." />
+          <span className="hint">One step per row; press Enter for the next (Shift+Enter for a new line within a step).</span>
+        </div>
 
         <label className="field">
           <span>Tags</span>
