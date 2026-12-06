@@ -44,40 +44,74 @@ Rules:
  * @param {number} budgetMs time this call may use
  */
 export async function geminiRecipe(parts, budgetMs = 52_000) {
-  const payload = JSON.stringify({
+  const body = (thinking) => JSON.stringify({
     contents: [{ role: 'user', parts }],
     // No temperature/top_p/top_k: newer Gemini models reject those parameters.
-    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA },
+    // Copying text off an image needs little reasoning; low thinking is much faster.
+    generationConfig: {
+      responseMimeType: 'application/json',
+      responseSchema: SCHEMA,
+      ...(thinking ? { thinkingConfig: { thinkingLevel: 'low' } } : {}),
+    },
   })
-  const attempts = [
-    { model: MODEL, wait: 0 },
-    { model: MODEL, wait: 1500 },
-    { model: FALLBACK_MODEL, wait: 500 },
-    { model: FALLBACK_MODEL, wait: 2500 },
+
+  // Main model first, capped so the lighter fallback always gets its turn.
+  // Busy (503/500): one quick retry. Too slow: go straight to the fallback.
+  const plan = [
+    { model: MODEL, wait: 0, cap: 30_000 },
+    { model: MODEL, wait: 1500, cap: 20_000, onlyIfBusy: true },
+    { model: FALLBACK_MODEL, wait: 0, cap: Infinity },
+    { model: FALLBACK_MODEL, wait: 2000, cap: Infinity, onlyIfBusy: true },
   ]
   const started = Date.now()
   let res
   let usedModel = MODEL
-  for (const attempt of attempts) {
-    if (attempt.wait) await new Promise((r) => setTimeout(r, attempt.wait))
+  let lastWasBusy = false
+  let thinking = true
+  for (const step of plan) {
+    if (step.onlyIfBusy && !lastWasBusy) continue
+    if (step.wait) await new Promise((r) => setTimeout(r, step.wait))
     const left = budgetMs - (Date.now() - started)
     if (left < 5_000) break
-    usedModel = attempt.model
+    usedModel = step.model
     try {
-      res = await fetch(endpoint(attempt.model), {
+      res = await fetch(endpoint(step.model), {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-        body: payload,
-        signal: AbortSignal.timeout(left),
+        body: body(thinking),
+        signal: AbortSignal.timeout(Math.min(step.cap, left)),
       })
     } catch {
+      console.warn('Gemini timed out', step.model)
       res = undefined
-      continue // timed out or network error: try the next option
+      lastWasBusy = false // slow, not busy: move on to the fallback model
+      continue
     }
-    if (![500, 503].includes(res.status)) break
-    console.warn('Gemini busy', attempt.model, res.status)
+    // A model that doesn't accept the thinking setting: try again without it.
+    if (res.status === 400 && thinking) {
+      const detail = await res.clone().text().catch(() => '')
+      if (/thinking/i.test(detail)) {
+        thinking = false
+        try {
+          res = await fetch(endpoint(step.model), {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+            body: body(false),
+            signal: AbortSignal.timeout(Math.min(step.cap, budgetMs - (Date.now() - started))),
+          })
+        } catch {
+          res = undefined
+          continue
+        }
+      }
+    }
+    lastWasBusy = [500, 503].includes(res.status)
+    if (!lastWasBusy) break
+    console.warn('Gemini busy', step.model, res.status)
   }
-  if (!res) return { response: json({ error: 'The reading service didn’t answer. Try again in a minute.' }, 504) }
+  if (!res) {
+    return { response: json({ error: 'Reading took too long. Try again, or use fewer or more closely cropped images.' }, 504) }
+  }
 
   if (!res.ok) {
     const detail = await res.text().catch(() => '')

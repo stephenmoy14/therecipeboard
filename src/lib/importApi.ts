@@ -43,7 +43,7 @@ async function encodeForScan(file: File, longSide: number, quality: number): Pro
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   // Tall screenshots: limit by width rather than height, so the text stays readable.
   const tall = bitmap.height / bitmap.width > 1.6
-  const scale = Math.min(1, tall ? Math.min(1400 / bitmap.width, 4000 / bitmap.height) : longSide / Math.max(bitmap.width, bitmap.height))
+  const scale = Math.min(1, tall ? Math.min(1200 / bitmap.width, 3200 / bitmap.height) : longSide / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)
@@ -56,7 +56,7 @@ async function encodeForScan(file: File, longSide: number, quality: number): Pro
 
 async function imagesForScan(files: File[]) {
   // Start sharp; step down only if the batch is too big to send.
-  for (const [longSide, quality] of [[2400, 0.9], [2000, 0.85], [1600, 0.8], [1280, 0.75]] as const) {
+  for (const [longSide, quality] of [[2000, 0.85], [1600, 0.8], [1280, 0.75]] as const) {
     const images = await Promise.all(files.map((f) => encodeForScan(f, longSide, quality)))
     if (images.reduce((n, i) => n + i.data.length, 0) <= TOTAL_BUDGET) return images
   }
