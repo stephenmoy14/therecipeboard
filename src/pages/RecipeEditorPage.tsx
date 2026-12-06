@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import {
   ingredientsToRows, linesToRows, newRow, parseTags, rowsToIngredients, rowsToSteps, stepsToRows, type Row,
@@ -7,6 +7,10 @@ import {
 import { ListEditor } from '../components/ListEditor'
 import type { RecipeDraft } from '../lib/importText'
 import { galleryHasImported, getRecipe, ownerPhotos, saveRecipe, type GalleryItem } from '../lib/recipes'
+import { addRecipeToCookbook } from '../lib/cookbooks'
+import { useCookbooks } from '../lib/CookbooksProvider'
+import { db } from '../lib/supabase'
+import { toast } from '../components/Toast'
 import type { RecipePhoto } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
 
@@ -46,6 +50,22 @@ export function RecipeEditorPage() {
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const location = useLocation()
+
+  // Started from a cookbook's "Add recipes": add it there on save.
+  const [searchParams] = useSearchParams()
+  const targetCookbook = isNew ? searchParams.get('cookbook') : null
+  const targetSection = isNew ? searchParams.get('section') : null
+  const { cookbooks, refresh: refreshCookbooks } = useCookbooks()
+  const targetCookbookName = cookbooks?.find((c) => c.id === targetCookbook)?.name
+  const keepTarget = targetCookbook ? `&cookbook=${targetCookbook}${targetSection ? `&section=${targetSection}` : ''}` : ''
+  const [targetSectionName, setTargetSectionName] = useState<string | null>(null)
+  useEffect(() => {
+    if (!targetSection) return
+    ;(async () => {
+      const { data } = await db.from('cookbook_sections').select('name').eq('id', targetSection).maybeSingle()
+      setTargetSectionName((data as { name: string } | null)?.name ?? null)
+    })()
+  }, [targetSection])
 
   // Arriving from Import with a filled-in draft.
   useEffect(() => {
@@ -159,6 +179,18 @@ export function RecipeEditorPage() {
         importedFrom,
         onProgress: setProgress,
       })
+      if (targetCookbook) {
+        try {
+          await addRecipeToCookbook(targetCookbook, recipeId, user.id, targetSection)
+          refreshCookbooks()
+          toast(`Saved and added to ${targetCookbookName ?? 'the cookbook'}`)
+          navigate(`/cookbooks/${targetCookbook}`)
+          return
+        } catch (addError) {
+          // The recipe is saved either way; say why it wasn't added.
+          toast(`Saved, but not added to the cookbook: ${addError instanceof Error ? addError.message : String(addError)}`, 'error')
+        }
+      }
       navigate(`/recipes/${recipeId}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -179,12 +211,18 @@ export function RecipeEditorPage() {
       <div className="page-header">
         <h1>{isNew ? 'New recipe' : 'Edit recipe'}</h1>
       </div>
+      {targetCookbook && (
+        <p className="notice">
+          This recipe will be added to <strong>{targetCookbookName ?? 'your cookbook'}</strong>
+          {targetSectionName && <> › <strong>{targetSectionName}</strong></>} when you save it.
+        </p>
+      )}
       {isNew && (
         <div className="start-from">
           <span className="muted">Start from:</span>
-          <Link to="/recipes/import?tab=scan" className="btn">📷 Photo or screenshot</Link>
-          <Link to="/recipes/import?tab=link" className="btn">🔗 Website link</Link>
-          <Link to="/recipes/import?tab=paste" className="btn">📄 Pasted text or Google Doc</Link>
+          <Link to={`/recipes/import?tab=scan${keepTarget}`} className="btn">📷 Photo or screenshot</Link>
+          <Link to={`/recipes/import?tab=link${keepTarget}`} className="btn">🔗 Website link</Link>
+          <Link to={`/recipes/import?tab=paste${keepTarget}`} className="btn">📄 Pasted text or Google Doc</Link>
         </div>
       )}
 
@@ -302,7 +340,7 @@ export function RecipeEditorPage() {
           <button className="btn btn-primary" disabled={saving}>
             {saving ? (progress ?? 'Saving…') : isNew ? 'Save recipe' : 'Save changes'}
           </button>
-          <Link to={isNew ? '/' : `/recipes/${id}`} className="btn">Cancel</Link>
+          <Link to={targetCookbook ? `/cookbooks/${targetCookbook}` : isNew ? '/' : `/recipes/${id}`} className="btn">Cancel</Link>
         </div>
       </form>
     </section>

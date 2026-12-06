@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { addRecipeToCookbook, canAddRecipe, type Cookbook } from '../lib/cookbooks'
+import { addRecipeToCookbook, canAddRecipe, type Cookbook, type Section } from '../lib/cookbooks'
 import { listAllRecipes } from '../lib/recipes'
 import { matchesQuery, sortRecipes } from '../lib/search'
 import type { RecipeWithPhotos } from '../lib/types'
@@ -10,11 +11,13 @@ import { Modal } from './Modal'
 
 // Pick recipes to add to a cookbook. Recipes you can't add (someone else's
 // private recipe) are listed but disabled, with the reason.
-export function AddRecipesModal({ cookbook, existing, onClose, onAdded }: {
+export function AddRecipesModal({ cookbook, existing, onClose, onAdded, sections = [], initialSectionId = null }: {
   cookbook: Cookbook
   existing: Set<string>
   onClose: () => void
   onAdded: () => void
+  sections?: Section[]
+  initialSectionId?: string | null
 }) {
   const { user } = useAuth()
   const [recipes, setRecipes] = useState<RecipeWithPhotos[] | null>(null)
@@ -22,6 +25,9 @@ export function AddRecipesModal({ cookbook, existing, onClose, onAdded }: {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [sectionId, setSectionId] = useState<string | null>(initialSectionId)
+  // Brand-new recipes come back here after saving (see RecipeEditorPage).
+  const target = new URLSearchParams({ cookbook: cookbook.id, ...(sectionId ? { section: sectionId } : {}) }).toString()
 
   useEffect(() => {
     if (!user) return
@@ -50,7 +56,7 @@ export function AddRecipesModal({ cookbook, existing, onClose, onAdded }: {
     setSaving(true)
     setError(null)
     try {
-      for (const id of selected) await addRecipeToCookbook(cookbook.id, id, user.id)
+      for (const id of selected) await addRecipeToCookbook(cookbook.id, id, user.id, sectionId)
       onAdded()
       onClose()
     } catch (e) {
@@ -61,8 +67,29 @@ export function AddRecipesModal({ cookbook, existing, onClose, onAdded }: {
 
   return (
     <Modal title={`Add recipes to ${cookbook.name}`} onClose={onClose} wide>
+      {sections.length > 0 && (
+        <label className="field">
+          <span>Section</span>
+          <select className="select" value={sectionId ?? ''} onChange={(e) => setSectionId(e.target.value || null)}>
+            {sections.map((sec) => <option key={sec.id} value={sec.id}>{sec.name}</option>)}
+            <option value="">Other</option>
+          </select>
+        </label>
+      )}
+
+      <div className="add-new">
+        <strong>A new recipe</strong>
+        <div className="row wrap">
+          <Link to={`/recipes/new?${target}`} className="btn btn-primary btn-small">✏️ Write a new recipe</Link>
+          <Link to={`/recipes/import?tab=scan&${target}`} className="btn btn-small">📷 From photo or screenshot</Link>
+          <Link to={`/recipes/import?tab=link&${target}`} className="btn btn-small">🔗 From a link or text</Link>
+        </div>
+        <span className="hint">It's added to this cookbook when you save it.</span>
+      </div>
+
+      <strong className="add-existing-title">Or pick recipes you already have</strong>
       <input type="search" className="search full" placeholder="Search your recipes…" value={query}
-        onChange={(e) => setQuery(e.target.value)} autoFocus />
+        onChange={(e) => setQuery(e.target.value)} />
 
       {!recipes && !error && <p className="muted">Loading…</p>}
       {recipes && candidates.length === 0 && (

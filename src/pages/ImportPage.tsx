@@ -23,8 +23,16 @@ export function ImportPage() {
   const [error, setError] = useState<string | null>(null)
   const cardInput = useRef<HTMLInputElement>(null)
 
+  // Keep ?cookbook=&section= so the saved recipe lands in that cookbook.
+  const target = new URLSearchParams()
+  for (const key of ['cookbook', 'section']) {
+    const v = params.get(key)
+    if (v) target.set(key, v)
+  }
+  const editorUrl = `/recipes/new${target.toString() ? `?${target}` : ''}`
+
   function openEditor(draft: RecipeDraft) {
-    navigate('/recipes/new', { state: { draft } })
+    navigate(editorUrl, { state: { draft } })
   }
 
   async function run(label: string, work: () => Promise<RecipeDraft>) {
@@ -40,7 +48,7 @@ export function ImportPage() {
 
   return (
     <section className="page narrow-wide">
-      <Link to="/recipes/new" className="link">← Type it in instead</Link>
+      <Link to={editorUrl} className="link">← Type it in instead</Link>
       <h1>Import a recipe</h1>
       <p className="muted">Whichever way you choose, you'll see it in the editor to check before saving.</p>
 

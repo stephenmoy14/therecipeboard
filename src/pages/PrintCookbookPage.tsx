@@ -24,10 +24,18 @@ export function PrintCookbookPage() {
       .catch(() => setDetail(null))
   }, [id, user])
 
-  const recipes = useMemo(
-    () => (detail?.links ?? []).map((l) => l.recipes).filter((r): r is RecipeWithPhotos => !!r),
-    [detail],
-  )
+  // Chapters follow the cookbook's sections; recipes without one come last under "Other".
+  const chapters = useMemo(() => {
+    if (!detail) return []
+    const ids = new Set(detail.sections.map((s) => s.id))
+    const pick = (keep: (sectionId: string | null) => boolean) =>
+      detail.links.filter((l) => keep(l.section_id)).map((l) => l.recipes).filter((r): r is RecipeWithPhotos => !!r)
+    const list = detail.sections.map((s) => ({ name: s.name as string | null, recipes: pick((id) => id === s.id) }))
+    list.push({ name: detail.sections.length ? 'Other' : null, recipes: pick((id) => !id || !ids.has(id)) })
+    return list.filter((c) => c.recipes.length)
+  }, [detail])
+  const recipes = useMemo(() => chapters.flatMap((c) => c.recipes), [chapters])
+  const hasChapters = chapters.some((c) => c.name)
   const urls = useSignedUrls(withPhotos ? recipes.map((r) => ownerPhotos(r)[0]?.storage_path) : [])
 
   if (detail === undefined) return <div className="loading">Loading…</div>
@@ -49,12 +57,31 @@ export function PrintCookbookPage() {
 
       <section className="print-contents print-page">
         <h2>Contents</h2>
-        <ol>{recipes.map((r) => <li key={r.id}>{r.title}</li>)}</ol>
+        {hasChapters ? (
+          chapters.map((c) => (
+            <div key={c.name ?? 'all'} className="print-contents-chapter">
+              <h3>{c.name}</h3>
+              <ol>{c.recipes.map((r) => <li key={r.id}>{r.title}</li>)}</ol>
+            </div>
+          ))
+        ) : (
+          <ol>{recipes.map((r) => <li key={r.id}>{r.title}</li>)}</ol>
+        )}
       </section>
 
-      {recipes.map((r) => (
-        <PrintRecipe key={r.id} recipe={r} photoUrl={withPhotos ? urls[ownerPhotos(r)[0]?.storage_path ?? ''] : undefined}
-          author={people[r.owner_id]?.display_name} />
+      {chapters.map((c) => (
+        <div key={c.name ?? 'all'}>
+          {hasChapters && (
+            <section className="print-chapter print-page">
+              <h1>{c.name}</h1>
+              <p className="muted">{c.recipes.length} {c.recipes.length === 1 ? 'recipe' : 'recipes'}</p>
+            </section>
+          )}
+          {c.recipes.map((r) => (
+            <PrintRecipe key={r.id} recipe={r} photoUrl={withPhotos ? urls[ownerPhotos(r)[0]?.storage_path ?? ''] : undefined}
+              author={people[r.owner_id]?.display_name} />
+          ))}
+        </div>
       ))}
     </div>
   )

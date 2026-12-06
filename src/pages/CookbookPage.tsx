@@ -11,8 +11,9 @@ import { adminUnpublish, useIsAdmin } from '../lib/moderation'
 import { RecipeCard, coverThumbPath } from '../components/RecipeCard'
 import { toast } from '../components/Toast'
 import {
-  ROLE_LABEL, canContribute, canManage, canRemoveLink, deleteCookbook, getCookbook, removeLink, updateCookbook,
-  type CookbookDetail, type CookbookLink,
+  ROLE_LABEL, canContribute, canManage, canMoveLink, canRemoveLink, createSection, deleteCookbook, deleteSection,
+  getCookbook, moveLinkToSection, removeLink, renameSection, reorderSections, updateCookbook,
+  type CookbookDetail, type CookbookLink, type Section,
 } from '../lib/cookbooks'
 import { useCookbooks } from '../lib/CookbooksProvider'
 import { getProfileCards } from '../lib/recipes'
@@ -28,7 +29,9 @@ export function CookbookPage() {
   const [detail, setDetail] = useState<CookbookDetail | null | undefined>(undefined)
   const [owners, setOwners] = useState<Record<string, ProfileCard>>({})
   const [error, setError] = useState<string | null>(null)
-  const [adding, setAdding] = useState(false)
+  // false = closed; otherwise the section new recipes go into (null = Other)
+  const [adding, setAdding] = useState<false | { sectionId: string | null }>(false)
+  const [naming, setNaming] = useState<null | { section: Section | null }>(null)
   const [editing, setEditing] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [togglingPublic, setTogglingPublic] = useState(false)
@@ -72,8 +75,83 @@ export function CookbookPage() {
     )
   }
 
-  const { cookbook, role, members, links, memberCount, owner } = detail
+  const { cookbook, role, members, links, memberCount, owner, sections } = detail
   const userId = user?.id ?? ''
+
+  // Recipes grouped by section, in section order; the rest under "Other".
+  const sectionIds = new Set(sections.map((sec) => sec.id))
+  const groups: { section: Section | null; links: CookbookLink[] }[] = [
+    ...sections.map((sec) => ({ section: sec, links: links.filter((l) => l.section_id === sec.id) })),
+    { section: null, links: links.filter((l) => !l.section_id || !sectionIds.has(l.section_id)) },
+  ]
+
+  async function moveSection(index: number, delta: number) {
+    const next = [...sections]
+    const target = index + delta
+    if (target < 0 || target >= next.length) return
+    ;[next[index], next[target]] = [next[target], next[index]]
+    try {
+      await reorderSections(next)
+      await load()
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e), 'error')
+    }
+  }
+
+  async function removeSection(section: Section) {
+    if (!confirm(`Delete the section "${section.name}"? Its recipes stay in the cookbook, under Other.`)) return
+    try {
+      await deleteSection(section.id)
+      await load()
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e), 'error')
+    }
+  }
+
+  async function moveTo(link: CookbookLink, sectionId: string | null) {
+    try {
+      await moveLinkToSection(link.id, sectionId)
+      await load()
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e), 'error')
+    }
+  }
+
+  function renderLink(link: CookbookLink) {
+    const r = link.recipes
+    const removable = canRemoveLink(link, role, userId)
+    const movable = sections.length > 0 && canMoveLink(link, role, userId)
+    if (!r) {
+      return (
+        <div key={link.id} className="card card-gone">
+          <div className="card-photo"><span className="card-photo-empty" aria-hidden="true">🚫</span></div>
+          <div className="card-body">
+            <h3>No longer available</h3>
+            <p className="muted card-byline">The owner deleted it or made it private.</p>
+            {removable && <button className="link-btn" onClick={() => remove(link)}>Remove from cookbook</button>}
+          </div>
+        </div>
+      )
+    }
+    const path = coverThumbPath(r)
+    return (
+      <div key={link.id} className="card-wrap">
+        <RecipeCard recipe={r} photoUrl={path ? urls[path] : undefined} fromCookbook={cookbook.id}
+          byline={r.owner_id !== userId ? owners[r.owner_id]?.display_name : undefined} />
+        {removable && (
+          <button className="card-remove" onClick={() => remove(link)} aria-label={`Remove ${r.title} from this cookbook`}
+            title="Remove from cookbook">✕</button>
+        )}
+        {movable && (
+          <select className="card-section" value={link.section_id && sectionIds.has(link.section_id) ? link.section_id : ''}
+            onChange={(e) => moveTo(link, e.target.value || null)} aria-label={`Section for ${r.title}`}>
+            {sections.map((sec) => <option key={sec.id} value={sec.id}>{sec.name}</option>)}
+            <option value="">Other</option>
+          </select>
+        )}
+      </div>
+    )
+  }
 
   async function remove(link: CookbookLink) {
     try {
@@ -137,7 +215,7 @@ export function CookbookPage() {
           </div>
         </div>
         <div className="row wrap">
-          {canContribute(role) && <button className="btn btn-primary" onClick={() => setAdding(true)}>+ Add recipes</button>}
+          {canContribute(role) && <button className="btn btn-primary" onClick={() => setAdding({ sectionId: null })}>+ Add recipes</button>}
           {available.length > 0 && <Link to={`/cookbooks/${cookbook.id}/print`} className="btn">Print / PDF</Link>}
           {role && (canManage(role)
             ? <button className="btn" onClick={() => setSharing(true)}>Share</button>
@@ -169,42 +247,73 @@ export function CookbookPage() {
         <div className="empty">
           <h2>This cookbook is empty</h2>
           <p className="muted">{canContribute(role) ? 'Add your own recipes, or public ones from Explore.' : 'Nothing has been added yet.'}</p>
-          {canContribute(role) && <button className="btn btn-primary" onClick={() => setAdding(true)}>Add recipes</button>}
+          {canContribute(role) && <button className="btn btn-primary" onClick={() => setAdding({ sectionId: null })}>Add recipes</button>}
         </div>
-      ) : (
-        <div className="grid">
-          {links.map((link) => {
-            const r = link.recipes
-            const removable = canRemoveLink(link, role, userId)
-            if (!r) {
-              return (
-                <div key={link.id} className="card card-gone">
-                  <div className="card-photo"><span className="card-photo-empty" aria-hidden="true">🚫</span></div>
-                  <div className="card-body">
-                    <h3>No longer available</h3>
-                    <p className="muted card-byline">The owner deleted it or made it private.</p>
-                    {removable && <button className="link-btn" onClick={() => remove(link)}>Remove from cookbook</button>}
-                  </div>
-                </div>
-              )
-            }
-            const path = coverThumbPath(r)
+      ) : null}
+
+      {(links.length > 0 || sections.length > 0) && (
+        <>
+          {(sections.length > 0 || canManage(role)) && (
+            <nav className="section-jump" aria-label="Sections">
+              {sections.length > 0 && groups.map(({ section, links: inSection }) =>
+                section || inSection.length ? (
+                  <a key={section?.id ?? 'other'} href={`#section-${section?.id ?? 'other'}`} className="chip">
+                    {section?.name ?? 'Other'}<span className="chip-count">{inSection.filter((l) => l.recipes).length}</span>
+                  </a>
+                ) : null,
+              )}
+              {canManage(role) && (
+                <button className="link-btn" onClick={() => setNaming({ section: null })}>+ Add section</button>
+              )}
+            </nav>
+          )}
+
+          {groups.map(({ section, links: inSection }, gi) => {
+            if (!section && !inSection.length) return null
+            const showHeader = sections.length > 0
             return (
-              <div key={link.id} className="card-wrap">
-                <RecipeCard recipe={r} photoUrl={path ? urls[path] : undefined} fromCookbook={cookbook.id}
-                  byline={r.owner_id !== userId ? owners[r.owner_id]?.display_name : undefined} />
-                {removable && (
-                  <button className="card-remove" onClick={() => remove(link)} aria-label={`Remove ${r.title} from this cookbook`}
-                    title="Remove from cookbook">✕</button>
+              <div key={section?.id ?? 'other'} id={`section-${section?.id ?? 'other'}`} className="cookbook-section">
+                {showHeader && (
+                  <div className="section-head">
+                    <h2>{section?.name ?? 'Other'}</h2>
+                    <span className="muted">{inSection.filter((l) => l.recipes).length}</span>
+                    <div className="section-tools">
+                      {canContribute(role) && (
+                        <button className="btn btn-small" onClick={() => setAdding({ sectionId: section?.id ?? null })}>+ Add here</button>
+                      )}
+                      {section && canManage(role) && (
+                        <>
+                          <button className="btn btn-small" onClick={() => setNaming({ section })}>Rename</button>
+                          <button className="btn btn-small" disabled={gi === 0} onClick={() => moveSection(gi, -1)} aria-label="Move section up">↑</button>
+                          <button className="btn btn-small" disabled={gi === sections.length - 1} onClick={() => moveSection(gi, 1)} aria-label="Move section down">↓</button>
+                          <button className="btn btn-small btn-danger" onClick={() => removeSection(section)}>Delete</button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {inSection.length === 0 ? (
+                  <p className="muted">No recipes here yet.</p>
+                ) : (
+                  <div className="grid">{inSection.map(renderLink)}</div>
                 )}
               </div>
             )
           })}
-        </div>
+        </>
       )}
 
+      {naming && (
+        <SectionNameModal section={naming.section} onClose={() => setNaming(null)}
+          onSave={async (name) => {
+            if (naming.section) await renameSection(naming.section.id, name)
+            else await createSection(cookbook.id, name, sections.length)
+            await load()
+          }} />
+      )}
       {adding && (
         <AddRecipesModal cookbook={cookbook} existing={existing} onClose={() => setAdding(false)}
+          sections={sections} initialSectionId={adding.sectionId}
           onAdded={() => { load(); refreshSidebar(); toast('Added to cookbook') }} />
       )}
       {togglingPublic && user && (
@@ -265,6 +374,45 @@ function EditCookbookModal({ name: initialName, description: initialDescription,
         <div className="modal-actions">
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
           <button className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+function SectionNameModal({ section, onClose, onSave }: {
+  section: Section | null
+  onClose: () => void
+  onSave: (name: string) => Promise<void>
+}) {
+  const [name, setName] = useState(section?.name ?? '')
+  const [saving, setSaving] = useState(false)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!name.trim()) return
+    setSaving(true)
+    try {
+      await onSave(name.trim())
+      onClose()
+    } catch (err) {
+      toast(err instanceof Error ? err.message : String(err), 'error')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal title={section ? 'Rename section' : 'New section'} onClose={onClose}>
+      <form onSubmit={submit} className="stack">
+        <label className="field">
+          <span>Name</span>
+          <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoFocus required
+            placeholder="Thanksgiving, Appetizers, Grandma's desserts…" />
+        </label>
+        {!section && <p className="muted hint">Everyone in the cookbook sees its sections. Recipes can be moved between them any time.</p>}
+        <div className="modal-actions">
+          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" disabled={saving || !name.trim()}>{saving ? 'Saving…' : 'Save'}</button>
         </div>
       </form>
     </Modal>

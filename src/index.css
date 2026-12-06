@@ -319,6 +319,18 @@ a.plan-title:hover { color: var(--accent); }
 .danger-zone h2 { font-size: 1.2rem; margin-bottom: 4px; }
 .danger-zone p { margin: 0 0 12px; }
 
+/* Cookbook sections */
+.section-jump { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 20px; }
+.section-jump a.chip { text-decoration: none; }
+.cookbook-section { margin-bottom: 32px; scroll-margin-top: 72px; }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.section-head h2 { margin: 0; font-size: 1.4rem; }
+.section-tools { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.card-section { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.95); font: 500 13px var(--sans); color: var(--ink); }
+.card-wrap:has(.card-section) .card-body { padding-bottom: 46px; }
+.add-new { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--bg); border-radius: 12px; }
+.add-existing-title { margin-top: 4px; }
+
 /* Ingredient and step rows */
 .list-editor { display: flex; flex-direction: column; gap: 6px; }
 .list-row { display: flex; align-items: flex-start; gap: 8px; }
@@ -472,6 +484,9 @@ a.plan-title:hover { color: var(--accent); }
 .print-cover h1 { font-size: 3rem; }
 .print-cover-desc { font-size: 1.15rem; max-width: 50ch; margin: 0 auto 24px; white-space: pre-line; }
 .print-contents ol { columns: 2; column-gap: 40px; font-size: 1.05rem; line-height: 1.9; }
+.print-contents-chapter h3 { font-size: 1.1rem; margin: 18px 0 4px; }
+.print-chapter { min-height: 40vh; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.print-chapter h1 { font-size: 2.6rem; margin-bottom: 4px; }
 .print-recipe h2 { font-size: 2rem; margin-bottom: 4px; }
 .print-byline, .print-meta { margin: 0 0 6px; color: #666; font-size: 0.95rem; }
 .print-photo { width: 100%; max-height: 320px; object-fit: cover; border-radius: 6px; margin: 12px 0; }

@@ -23,6 +23,7 @@ export type CookbookLink = {
   id: string
   recipe_id: string | null
   added_by: string
+  section_id: string | null
   position: number
   created_at: string
   recipes: RecipeWithPhotos | null
@@ -35,7 +36,15 @@ export type CookbookDetail = {
   members: { user_id: string; role: Role; card?: ProfileCard }[]
   memberCount: number
   owner?: ProfileCard
+  sections: Section[]
   links: CookbookLink[]
+}
+
+// A section inside a cookbook ("Thanksgiving"). Recipes without one show under "Other".
+export type Section = { id: string; cookbook_id: string; name: string; position: number }
+
+export function canMoveLink(link: CookbookLink, role: Role | null, userId: string): boolean {
+  return canManage(role) || (role === 'contributor' && link.added_by === userId)
 }
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -104,19 +113,21 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function getCookbook(id: string, userId: string | null): Promise<CookbookDetail | null> {
   if (!UUID.test(id)) return null
-  const [cb, members, links, count] = await Promise.all([
+  const [cb, members, links, count, sections] = await Promise.all([
     db.from('cookbooks').select('*').eq('id', id).maybeSingle(),
     db.from('cookbook_members').select('user_id, role').eq('cookbook_id', id),
     db
       .from('cookbook_recipes')
-      .select('id, recipe_id, added_by, position, created_at, recipes(*, recipe_photos(*))')
+      .select('id, recipe_id, added_by, section_id, position, created_at, recipes(*, recipe_photos(*))')
       .eq('cookbook_id', id),
     db.rpc('cookbook_member_count', { p_cookbook_id: id }),
+    db.from('cookbook_sections').select('*').eq('cookbook_id', id).order('position').order('created_at'),
   ])
   if (cb.error) throw cb.error
   if (!cb.data) return null
   if (members.error) throw members.error
   if (links.error) throw links.error
+  if (sections.error) throw sections.error
   const cookbook = cb.data as Cookbook
 
   const memberRows = (members.data ?? []) as { user_id: string; role: Role }[]
@@ -131,6 +142,7 @@ export async function getCookbook(id: string, userId: string | null): Promise<Co
       .sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role)),
     memberCount: count.error ? memberRows.length : Number(count.data ?? memberRows.length),
     owner: cards[cookbook.owner_id],
+    sections: (sections.data ?? []) as Section[],
     links: sortLinks((links.data ?? []) as unknown as CookbookLink[]),
   }
 }
@@ -155,7 +167,7 @@ export async function deleteCookbook(id: string) {
   if (error) throw error
 }
 
-export async function addRecipeToCookbook(cookbookId: string, recipeId: string, userId: string) {
+export async function addRecipeToCookbook(cookbookId: string, recipeId: string, userId: string, sectionId: string | null = null) {
   // New recipes go to the end.
   const { data: last } = await db
     .from('cookbook_recipes')
@@ -168,7 +180,7 @@ export async function addRecipeToCookbook(cookbookId: string, recipeId: string, 
 
   const { error } = await db
     .from('cookbook_recipes')
-    .insert({ cookbook_id: cookbookId, recipe_id: recipeId, added_by: userId, position })
+    .insert({ cookbook_id: cookbookId, recipe_id: recipeId, added_by: userId, position, section_id: sectionId })
   if (error) {
     if (error.code === '23505') return // already in this cookbook
     if (error.code === '42501') throw new Error("You can't add this recipe here. Only your own or public recipes can go in a cookbook — make a copy first.")
@@ -198,4 +210,42 @@ export async function cookbookIdsForRecipe(recipeId: string): Promise<Set<string
   const { data, error } = await db.from('cookbook_recipes').select('cookbook_id').eq('recipe_id', recipeId)
   if (error) throw error
   return new Set(((data ?? []) as { cookbook_id: string }[]).map((r) => r.cookbook_id))
+}
+
+// ---- Sections ----
+
+export async function createSection(cookbookId: string, name: string, position: number): Promise<Section> {
+  const { data, error } = await db
+    .from('cookbook_sections')
+    .insert({ cookbook_id: cookbookId, name, position })
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as Section
+}
+
+export async function renameSection(id: string, name: string) {
+  const { error } = await db.from('cookbook_sections').update({ name }).eq('id', id)
+  if (error) throw error
+}
+
+// Recipes in it move to "Other"; nothing is deleted.
+export async function deleteSection(id: string) {
+  const { error } = await db.from('cookbook_sections').delete().eq('id', id)
+  if (error) throw error
+}
+
+// Save a new order: positions 0..n in the order given.
+export async function reorderSections(ordered: Section[]) {
+  for (let i = 0; i < ordered.length; i++) {
+    if (ordered[i].position === i) continue
+    const { error } = await db.from('cookbook_sections').update({ position: i }).eq('id', ordered[i].id)
+    if (error) throw error
+  }
+}
+
+export async function moveLinkToSection(linkId: string, sectionId: string | null) {
+  const { data, error } = await db.from('cookbook_recipes').update({ section_id: sectionId }).eq('id', linkId).select('id')
+  if (error) throw error
+  if (!data?.length) throw new Error("You can't move this recipe.")
 }

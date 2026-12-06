@@ -45,6 +45,7 @@ All tables live in the `recipes` schema, inside the same Supabase project as the
 - `supabase/rls-tests/rls_test.sql` — access-rule tests; runs in a transaction and rolls back
 - `supabase/rls-tests/feature_test.sql` — recipe history, meal plan and account deletion
 - `supabase/rls-tests/moderation_test.sql` — reports, admin tools, 24-hour rule, imported photos
+- `supabase/rls-tests/sections_test.sql` — sections inside cookbooks
 
 ### Run the tests
 
@@ -65,6 +66,7 @@ for f in supabase/migrations/*.sql; do psql -d recipes_test -f "$f"; done
 psql -d recipes_test -f supabase/rls-tests/rls_test.sql
 psql -d recipes_test -f supabase/rls-tests/feature_test.sql
 psql -d recipes_test -f supabase/rls-tests/moderation_test.sql
+psql -d recipes_test -f supabase/rls-tests/sections_test.sql
 ```
 
 Each run ends with `ALL_TESTS_PASSED`, or stops at the first `FAIL`.
