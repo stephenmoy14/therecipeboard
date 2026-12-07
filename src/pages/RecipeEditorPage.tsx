@@ -57,7 +57,6 @@ export function RecipeEditorPage() {
   const targetSection = isNew ? searchParams.get('section') : null
   const { cookbooks, refresh: refreshCookbooks } = useCookbooks()
   const targetCookbookName = cookbooks?.find((c) => c.id === targetCookbook)?.name
-  const keepTarget = targetCookbook ? `&cookbook=${targetCookbook}${targetSection ? `&section=${targetSection}` : ''}` : ''
   const [targetSectionName, setTargetSectionName] = useState<string | null>(null)
   useEffect(() => {
     if (!targetSection) return
@@ -217,14 +216,7 @@ export function RecipeEditorPage() {
           {targetSectionName && <> › <strong>{targetSectionName}</strong></>} when you save it.
         </p>
       )}
-      {isNew && (
-        <div className="start-from">
-          <span className="muted">Start from:</span>
-          <Link to={`/recipes/import?tab=scan${keepTarget}`} className="btn">📷 Photo or screenshot</Link>
-          <Link to={`/recipes/import?tab=link${keepTarget}`} className="btn">🔗 Website link</Link>
-          <Link to={`/recipes/import?tab=paste${keepTarget}`} className="btn">📄 Pasted text or Google Doc</Link>
-        </div>
-      )}
+
 
       <form onSubmit={submit} className="stack">
         <label className="field">

@@ -4,6 +4,7 @@ import { MEALS, MEAL_LABEL, addToPlan, toISODate, type Meal } from '../lib/mealp
 import { listAllRecipes } from '../lib/recipes'
 import { matchesQuery, sortRecipes } from '../lib/search'
 import type { RecipeWithPhotos } from '../lib/types'
+import { IconButton } from './Menu'
 import { Modal } from './Modal'
 import { toast } from './Toast'
 
@@ -103,7 +104,7 @@ export function AddToPlanButton({ recipe }: { recipe: { id: string; title: strin
   if (!user) return null
   return (
     <>
-      <button className="btn" onClick={() => setOpen(true)}>Add to plan</button>
+      <IconButton icon="calendar" compact onClick={() => setOpen(true)}>Add to plan</IconButton>
       {open && <AddToPlanModal recipe={recipe} onClose={() => setOpen(false)} />}
     </>
   )

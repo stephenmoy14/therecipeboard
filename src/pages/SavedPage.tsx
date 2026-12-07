@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { Icon } from '../components/Icon'
 import { RecipeCard, coverThumbPath } from '../components/RecipeCard'
 import { toast } from '../components/Toast'
 import { getProfileCards } from '../lib/recipes'
@@ -79,7 +80,7 @@ export function SavedPage() {
               <div key={item.recipe_id} className="card-wrap">
                 <RecipeCard recipe={r} photoUrl={path ? urls[path] : undefined}
                   byline={r.owner_id !== user?.id ? people[r.owner_id]?.display_name : undefined} hidePublicBadge />
-                <button className="card-remove" onClick={() => unsave(r.id)} aria-label={`Unsave ${r.title}`} title="Remove from Saved">✕</button>
+                <button className="card-remove" onClick={() => unsave(r.id)} aria-label={`Unsave ${r.title}`} title="Remove from Saved"><Icon name="x" size={16} /></button>
               </div>
             )
           })}

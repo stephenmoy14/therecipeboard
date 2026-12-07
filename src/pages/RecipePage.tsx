@@ -8,6 +8,8 @@ import { Comments } from '../components/Comments'
 import { LikeSaveButtons } from '../components/LikeSaveButtons'
 import { MadeThis } from '../components/MadeThis'
 import { MakeCopyButton } from '../components/MakeCopyButton'
+import { Icon } from '../components/Icon'
+import { Menu, MenuItem, MenuLink } from '../components/Menu'
 import { ReportButton } from '../components/ReportButton'
 import { toast } from '../components/Toast'
 import { adminUnpublish, useIsAdmin } from '../lib/moderation'
@@ -149,38 +151,42 @@ export function RecipePage() {
             ? <span><strong>Total</strong> {formatMinutes(totalMinutes(recipe))}</span> : null}
           {recipe.tags.map((t) => <span key={t} className="tag">{t}</span>)}
         </div>
-        <div className="row wrap recipe-actions">
+        <div className="recipe-actions">
           {recipe.steps.length > 0 && (
             <Link to={`/recipes/${recipe.id}/cook${factor !== 1 ? `?x=${factor}` : ''}`} className="btn btn-primary">
-              👩‍🍳 Cook mode
+              <Icon name="cook" />
+              <span>Cook mode</span>
+            </Link>
+          )}
+          {isOwner && (
+            <Link to={`/recipes/${recipe.id}/edit`} className="btn btn-compact" title="Edit" aria-label="Edit">
+              <Icon name="edit" />
+              <span className="btn-label">Edit</span>
             </Link>
           )}
           <LikeSaveButtons recipe={recipe} />
-          <Link to={`/recipes/${recipe.id}/print`} className="btn">Print</Link>
           <AddToCookbookButton recipe={recipe} />
           <AddToPlanButton recipe={recipe} />
-          {user && !isOwner && <MakeCopyButton recipe={recipe} owner={owner} />}
           {!user && <SignInPrompt>Sign in to save or make a copy</SignInPrompt>}
-          {user && !isOwner && recipe.visibility === 'public' && <ReportButton type="recipe" id={recipe.id} className="btn" />}
-          {isAdmin && !isOwner && recipe.visibility === 'public' && (
-            <button className="btn btn-danger" onClick={async () => {
-              if (!confirm('Make this recipe private? The owner keeps it.')) return
-              try {
-                await adminUnpublish('recipe', recipe.id)
-                toast('Made private')
-                navigate('/admin')
-              } catch (e) {
-                toast(e instanceof Error ? e.message : String(e), 'error')
-              }
-            }}>Make private (admin)</button>
-          )}
-          {isOwner && (
-            <>
-              <Link to={`/recipes/${recipe.id}/edit`} className="btn">Edit</Link>
-              <Link to={`/recipes/${recipe.id}/history`} className="btn">History</Link>
-              <button className="btn btn-danger" onClick={onDelete}>Delete</button>
-            </>
-          )}
+          <Menu>
+            <MenuLink icon="print" to={`/recipes/${recipe.id}/print`}>Print or save as PDF</MenuLink>
+            {user && !isOwner && <MakeCopyButton recipe={recipe} owner={owner} />}
+            {isOwner && <MenuLink icon="history" to={`/recipes/${recipe.id}/history`}>Version history</MenuLink>}
+            {user && !isOwner && recipe.visibility === 'public' && <ReportButton type="recipe" id={recipe.id} variant="menu" />}
+            {isAdmin && !isOwner && recipe.visibility === 'public' && (
+              <MenuItem icon="shield" danger onClick={async () => {
+                if (!confirm('Make this recipe private? The owner keeps it.')) return
+                try {
+                  await adminUnpublish('recipe', recipe.id)
+                  toast('Made private')
+                  navigate('/admin')
+                } catch (e) {
+                  toast(e instanceof Error ? e.message : String(e), 'error')
+                }
+              }}>Make private (admin)</MenuItem>
+            )}
+            {isOwner && <MenuItem icon="trash" danger onClick={onDelete}>Delete recipe</MenuItem>}
+          </Menu>
         </div>
       </header>
 

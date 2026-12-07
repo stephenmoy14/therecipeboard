@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { copyRecipe } from '../lib/recipes'
 import type { ProfileCard, RecipeWithPhotos } from '../lib/types'
+import { MenuItem } from './Menu'
 import { Modal } from './Modal'
 import { toast } from './Toast'
 
@@ -26,7 +27,7 @@ export function MakeCopyButton({ recipe, owner }: { recipe: RecipeWithPhotos; ow
 
   return (
     <>
-      <button className="btn" onClick={() => setOpen(true)}>Make a copy</button>
+      <MenuItem icon="copy" onClick={() => setOpen(true)}>Make a copy</MenuItem>
       {open && (
         <Modal title="Make your own copy" onClose={() => !copying && setOpen(false)}>
           <p>

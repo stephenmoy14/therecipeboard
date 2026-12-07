@@ -7,6 +7,8 @@ import { useCookbooks } from '../lib/CookbooksProvider'
 import { Avatar } from './Avatar'
 import { RECIPE_DRAG_TYPE, type DraggedRecipe } from './RecipeCard'
 import { toast } from './Toast'
+import { Icon } from './Icon'
+import { NewRecipeButton } from './NewRecipeButton'
 import { useIsAdmin } from '../lib/moderation'
 
 const nav = [
@@ -103,9 +105,11 @@ export function Layout() {
           </div>
         )}
         <div className="sidebar-actions">
-          <Link to="/recipes/new" className="btn btn-primary">+ New recipe</Link>
-          <Link to="/recipes/import?tab=scan" className="btn">📷 Add from photo or link</Link>
-          <Link to="/cookbooks/new" className="btn">+ New cookbook</Link>
+          <NewRecipeButton />
+          <Link to="/cookbooks/new" className="btn">
+            <Icon name="bookPlus" />
+            <span>New cookbook</span>
+          </Link>
         </div>
         <div className="sidebar-footer">
           <NavLink to="/settings" className="nav-link me">

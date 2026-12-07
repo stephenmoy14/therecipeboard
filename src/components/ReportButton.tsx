@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { REASONS, reportContent, type ReportReason, type ReportTarget } from '../lib/moderation'
+import { MenuItem } from './Menu'
 import { Modal } from './Modal'
 import { toast } from './Toast'
 
 const NOUN: Record<ReportTarget, string> = { recipe: 'recipe', cookbook: 'cookbook', comment: 'comment', photo: 'photo' }
 
-export function ReportButton({ type, id, className = 'link-btn' }: { type: ReportTarget; id: string; className?: string }) {
+// variant "link": small text link (comments); "menu": an item in a ⋯ menu.
+export function ReportButton({ type, id, variant = 'link' }: { type: ReportTarget; id: string; variant?: 'link' | 'menu' | 'button' }) {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState<ReportReason | null>(null)
@@ -31,7 +33,11 @@ export function ReportButton({ type, id, className = 'link-btn' }: { type: Repor
 
   return (
     <>
-      <button className={className} onClick={() => setOpen(true)}>Report</button>
+      {variant === 'menu' ? (
+        <MenuItem icon="flag" onClick={() => setOpen(true)}>Report</MenuItem>
+      ) : (
+        <button className={variant === 'button' ? 'btn' : 'link-btn'} onClick={() => setOpen(true)}>Report</button>
+      )}
       {open && (
         <Modal title={`Report this ${NOUN[type]}`} onClose={() => setOpen(false)}>
           <form onSubmit={submit} className="stack">

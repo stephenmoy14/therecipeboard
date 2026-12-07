@@ -6,6 +6,7 @@ import {
 } from '../lib/cookbooks'
 import { useCookbooks } from '../lib/CookbooksProvider'
 import type { Recipe } from '../lib/types'
+import { IconButton } from './Menu'
 import { Modal } from './Modal'
 import { toast } from './Toast'
 
@@ -49,7 +50,7 @@ export function AddToCookbookButton({ recipe }: { recipe: Recipe }) {
 
   return (
     <>
-      <button className="btn" onClick={() => setOpen(true)}>Add to cookbook</button>
+      <IconButton icon="bookPlus" compact onClick={() => setOpen(true)}>Add to cookbook</IconButton>
       {open && (
         <Modal title="Add to cookbook" onClose={() => setOpen(false)}>
           {!allowed ? (

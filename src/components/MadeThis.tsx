@@ -105,7 +105,7 @@ export function MadeThis({ recipe, onChanged }: { recipe: RecipeWithPhotos; onCh
           {urls[viewing.storage_path] && <img className="made-full" src={urls[viewing.storage_path]} alt="" />}
           <p className="muted hint">{new Date(viewing.created_at).toLocaleDateString()}</p>
           <div className="modal-actions">
-            {user && viewing.uploaded_by !== user.id && <ReportButton type="photo" id={viewing.id} className="btn" />}
+            {user && viewing.uploaded_by !== user.id && <ReportButton type="photo" id={viewing.id} variant="button" />}
             {canDelete(viewing) && <button className="btn btn-danger" onClick={() => remove(viewing)}>Delete photo</button>}
           </div>
         </Modal>

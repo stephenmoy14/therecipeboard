@@ -6,6 +6,8 @@ import { Avatar } from '../components/Avatar'
 import { MembersModal } from '../components/MembersModal'
 import { Modal } from '../components/Modal'
 import { PublicToggleModal } from '../components/PublicToggleModal'
+import { Icon } from '../components/Icon'
+import { IconButton, Menu, MenuItem, MenuLink } from '../components/Menu'
 import { ReportButton } from '../components/ReportButton'
 import { adminUnpublish, useIsAdmin } from '../lib/moderation'
 import { RecipeCard, coverThumbPath } from '../components/RecipeCard'
@@ -140,7 +142,7 @@ export function CookbookPage() {
           byline={r.owner_id !== userId ? owners[r.owner_id]?.display_name : undefined} />
         {removable && (
           <button className="card-remove" onClick={() => remove(link)} aria-label={`Remove ${r.title} from this cookbook`}
-            title="Remove from cookbook">✕</button>
+            title="Remove from cookbook"><Icon name="x" size={16} /></button>
         )}
         {movable && (
           <select className="card-section" value={link.section_id && sectionIds.has(link.section_id) ? link.section_id : ''}
@@ -214,32 +216,42 @@ export function CookbookPage() {
             <span className="badge">{cookbook.is_public ? 'Public' : 'Private'}</span>
           </div>
         </div>
-        <div className="row wrap">
-          {canContribute(role) && <button className="btn btn-primary" onClick={() => setAdding({ sectionId: null })}>+ Add recipes</button>}
-          {available.length > 0 && <Link to={`/cookbooks/${cookbook.id}/print`} className="btn">Print / PDF</Link>}
-          {role && (canManage(role)
-            ? <button className="btn" onClick={() => setSharing(true)}>Share</button>
-            : <button className="btn" onClick={() => setSharing(true)}>Members</button>)}
-          {canManage(role) && (
-            <button className="btn" onClick={() => setTogglingPublic(true)}>
-              {cookbook.is_public ? 'Make private' : 'Make public'}
+        <div className="header-actions">
+          {canContribute(role) && (
+            <button className="btn btn-primary" onClick={() => setAdding({ sectionId: null })}>
+              <Icon name="plus" />
+              <span>Add recipes</span>
             </button>
           )}
-          {canManage(role) && <button className="btn" onClick={() => setEditing(true)}>Edit</button>}
-          {role === 'owner' && <button className="btn btn-danger" onClick={onDelete}>Delete</button>}
-          {user && !role && cookbook.is_public && <ReportButton type="cookbook" id={cookbook.id} className="btn" />}
-          {isAdmin && role !== 'owner' && cookbook.is_public && (
-            <button className="btn btn-danger" onClick={async () => {
-              if (!confirm('Make this cookbook private? Its members keep it.')) return
-              try {
-                await adminUnpublish('cookbook', cookbook.id)
-                toast('Made private')
-                await load()
-              } catch (e) {
-                toast(e instanceof Error ? e.message : String(e), 'error')
-              }
-            }}>Make private (admin)</button>
+          {role && (
+            <IconButton icon={canManage(role) ? 'share' : 'users'} compact onClick={() => setSharing(true)}>
+              {canManage(role) ? 'Share' : 'Members'}
+            </IconButton>
           )}
+          <Menu>
+            {canManage(role) && <MenuItem icon="plus" onClick={() => setNaming({ section: null })}>Add section</MenuItem>}
+            {canManage(role) && <MenuItem icon="edit" onClick={() => setEditing(true)}>Edit name and description</MenuItem>}
+            {canManage(role) && (
+              <MenuItem icon={cookbook.is_public ? 'lock' : 'globe'} onClick={() => setTogglingPublic(true)}>
+                {cookbook.is_public ? 'Make private' : 'Make public'}
+              </MenuItem>
+            )}
+            {available.length > 0 && <MenuLink icon="print" to={`/cookbooks/${cookbook.id}/print`}>Print or save as PDF</MenuLink>}
+            {user && !role && cookbook.is_public && <ReportButton type="cookbook" id={cookbook.id} variant="menu" />}
+            {isAdmin && role !== 'owner' && cookbook.is_public && (
+              <MenuItem icon="shield" danger onClick={async () => {
+                if (!confirm('Make this cookbook private? Its members keep it.')) return
+                try {
+                  await adminUnpublish('cookbook', cookbook.id)
+                  toast('Made private')
+                  await load()
+                } catch (e) {
+                  toast(e instanceof Error ? e.message : String(e), 'error')
+                }
+              }}>Make private (admin)</MenuItem>
+            )}
+            {role === 'owner' && <MenuItem icon="trash" danger onClick={onDelete}>Delete cookbook</MenuItem>}
+          </Menu>
         </div>
       </header>
 
@@ -247,7 +259,11 @@ export function CookbookPage() {
         <div className="empty">
           <h2>This cookbook is empty</h2>
           <p className="muted">{canContribute(role) ? 'Add your own recipes, or public ones from Explore.' : 'Nothing has been added yet.'}</p>
-          {canContribute(role) && <button className="btn btn-primary" onClick={() => setAdding({ sectionId: null })}>Add recipes</button>}
+          {canContribute(role) && (
+            <button className="btn btn-primary" onClick={() => setAdding({ sectionId: null })}>
+              <Icon name="plus" /><span>Add recipes</span>
+            </button>
+          )}
         </div>
       ) : null}
 
@@ -263,7 +279,9 @@ export function CookbookPage() {
                 ) : null,
               )}
               {canManage(role) && (
-                <button className="link-btn" onClick={() => setNaming({ section: null })}>+ Add section</button>
+                <button className="chip chip-add" onClick={() => setNaming({ section: null })}>
+                  <Icon name="plus" size={14} /> Section
+                </button>
               )}
             </nav>
           )}
@@ -279,14 +297,25 @@ export function CookbookPage() {
                     <span className="muted">{inSection.filter((l) => l.recipes).length}</span>
                     <div className="section-tools">
                       {canContribute(role) && (
-                        <button className="btn btn-small" onClick={() => setAdding({ sectionId: section?.id ?? null })}>+ Add here</button>
+                        <button className="btn btn-small" onClick={() => setAdding({ sectionId: section?.id ?? null })}
+                          title={`Add recipes to ${section?.name ?? 'Other'}`}>
+                          <Icon name="plus" size={16} /><span>Add</span>
+                        </button>
                       )}
                       {section && canManage(role) && (
                         <>
-                          <button className="btn btn-small" onClick={() => setNaming({ section })}>Rename</button>
-                          <button className="btn btn-small" disabled={gi === 0} onClick={() => moveSection(gi, -1)} aria-label="Move section up">↑</button>
-                          <button className="btn btn-small" disabled={gi === sections.length - 1} onClick={() => moveSection(gi, 1)} aria-label="Move section down">↓</button>
-                          <button className="btn btn-small btn-danger" onClick={() => removeSection(section)}>Delete</button>
+                          <button className="btn btn-icon btn-small" onClick={() => setNaming({ section })} title="Rename section" aria-label={`Rename ${section.name}`}>
+                            <Icon name="edit" size={16} />
+                          </button>
+                          <button className="btn btn-icon btn-small" disabled={gi === 0} onClick={() => moveSection(gi, -1)} title="Move up" aria-label={`Move ${section.name} up`}>
+                            <Icon name="up" size={16} />
+                          </button>
+                          <button className="btn btn-icon btn-small" disabled={gi === sections.length - 1} onClick={() => moveSection(gi, 1)} title="Move down" aria-label={`Move ${section.name} down`}>
+                            <Icon name="down" size={16} />
+                          </button>
+                          <button className="btn btn-icon btn-small btn-danger" onClick={() => removeSection(section)} title="Delete section" aria-label={`Delete ${section.name}`}>
+                            <Icon name="trash" size={16} />
+                          </button>
                         </>
                       )}
                     </div>

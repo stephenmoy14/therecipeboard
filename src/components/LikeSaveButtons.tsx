@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { getStats, myLikes, mySaves, setLiked, setSaved } from '../lib/social'
 import type { Recipe } from '../lib/types'
+import { Icon } from './Icon'
 import { toast } from './Toast'
 
 // Like and Save on a public recipe. Optimistic: the button flips at once and
@@ -53,16 +54,20 @@ export function LikeSaveButtons({ recipe }: { recipe: Recipe }) {
   }
 
   if (isOwner) {
-    return likes > 0 ? <span className="muted like-count">♥ {likes} {likes === 1 ? 'like' : 'likes'}</span> : null
+    return likes > 0 ? <span className="muted like-count"><Icon name="heart" size={16} /> {likes} {likes === 1 ? 'like' : 'likes'}</span> : null
   }
 
   return (
     <>
-      <button className={`btn ${liked ? 'btn-liked' : ''}`} onClick={toggleLike} aria-pressed={liked}>
-        {liked ? '♥' : '♡'} {likes > 0 ? likes : 'Like'}
+      <button className={`btn btn-compact ${liked ? 'btn-liked' : ''}`} onClick={toggleLike} aria-pressed={liked}
+        title={liked ? 'Unlike' : 'Like'} aria-label={`${liked ? 'Unlike' : 'Like'}${likes ? ` (${likes})` : ''}`}>
+        <Icon name="heart" className={liked ? 'icon-filled' : ''} />
+        <span>{likes > 0 ? likes : <span className="btn-label">Like</span>}</span>
       </button>
-      <button className={`btn ${saved ? 'btn-saved' : ''}`} onClick={toggleSave} aria-pressed={saved}>
-        {saved ? '★ Saved' : '☆ Save'}
+      <button className={`btn btn-compact ${saved ? 'btn-saved' : ''}`} onClick={toggleSave} aria-pressed={saved}
+        title={saved ? 'Saved — tap to remove' : 'Save'} aria-label={saved ? 'Saved' : 'Save'}>
+        <Icon name="bookmark" className={saved ? 'icon-filled' : ''} />
+        <span className="btn-label">{saved ? 'Saved' : 'Save'}</span>
       </button>
     </>
   )

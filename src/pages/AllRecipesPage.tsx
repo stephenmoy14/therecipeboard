@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { NewRecipeButton } from '../components/NewRecipeButton'
 import { RecipeCard, coverThumbPath } from '../components/RecipeCard'
 import { getProfileCards, listAllRecipes } from '../lib/recipes'
 import { hasAllTags, matchesQuery, score, sortRecipes, tagCounts, type SortKey } from '../lib/search'
@@ -84,10 +85,7 @@ export function AllRecipesPage() {
     <section className="page">
       <div className="page-header">
         <h1>All Recipes</h1>
-        <div className="row wrap">
-          <Link to="/recipes/import?tab=scan" className="btn">📷 From photo or link</Link>
-          <Link to="/recipes/new" className="btn btn-primary">+ New recipe</Link>
-        </div>
+        <NewRecipeButton />
       </div>
 
       {error && <p className="error">{error}</p>}
@@ -97,7 +95,7 @@ export function AllRecipesPage() {
         <div className="empty">
           <h2>No recipes yet</h2>
           <p className="muted">Start with a family favorite. You can add photos and the story behind it.</p>
-          <Link to="/recipes/new" className="btn btn-primary">Add your first recipe</Link>
+          <NewRecipeButton label="Add your first recipe" />
         </div>
       )}
 

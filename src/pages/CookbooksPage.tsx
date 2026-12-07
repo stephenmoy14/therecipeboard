@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { CookbookCard } from '../components/CookbookCard'
+import { Icon } from '../components/Icon'
 import { useCookbooks } from '../lib/CookbooksProvider'
 import { useSignedUrls } from '../lib/useSignedUrls'
 
@@ -12,7 +13,7 @@ export function CookbooksPage() {
     <section className="page">
       <div className="page-header">
         <h1>My Cookbooks</h1>
-        <Link to="/cookbooks/new" className="btn btn-primary">+ New cookbook</Link>
+        <Link to="/cookbooks/new" className="btn btn-primary"><Icon name="bookPlus" /><span>New cookbook</span></Link>
       </div>
 
       {error && <p className="error">{error}</p>}
