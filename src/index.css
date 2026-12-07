@@ -564,3 +564,14 @@ a.plan-title:hover { color: var(--accent); }
 .chip-add { gap: 4px; color: var(--muted); border-style: dashed; }
 .sidebar-actions .btn { justify-content: flex-start; }
 .card-remove { display: grid; place-items: center; }
+
+/* Diet labels and tag suggestions */
+.diet-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #e7f1e4; color: #2f6b2a; font-size: 12px; font-weight: 600; }
+.diet-badge-small { padding: 1px 6px; font-size: 11px; }
+.chip-diet.active { background: #2f6b2a; border-color: #2f6b2a; }
+.chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chip-small { padding: 3px 9px; font-size: 12px; }
+.tag-suggestions { margin-top: 2px; }
+.search-small { flex: 0 1 180px; padding: 6px 10px; font-size: 13px; }
+
+.segmented-small button { padding: 4px 9px; font-size: 12px; }

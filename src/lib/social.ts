@@ -11,6 +11,7 @@ export const EXPLORE_PAGE_SIZE = 36
 export async function searchPublicRecipes(opts: {
   query: string
   tags: string[]
+  diet?: string[]
   sort: 'new' | 'liked'
   offset: number
 }): Promise<RecipeWithPhotos[]> {
@@ -21,6 +22,7 @@ export async function searchPublicRecipes(opts: {
       p_sort: opts.sort,
       p_limit: EXPLORE_PAGE_SIZE,
       p_offset: opts.offset,
+      p_diet: opts.diet ?? [],
     })
     .select('*, recipe_photos(*)')
   if (error) throw error

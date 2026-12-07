@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { formatMinutes, ownerPhotos, totalMinutes } from '../lib/recipes'
 import type { RecipeWithPhotos } from '../lib/types'
+import { DIET_LABEL, DIET_SHORT } from '../lib/diet'
 import type { DragEvent } from 'react'
 
 export const RECIPE_DRAG_TYPE = 'application/x-recipe'
@@ -40,6 +41,9 @@ export function RecipeCard({ recipe, photoUrl, byline, fromCookbook, likes, hide
         <div className="card-meta">
           {!!likes && <span className="card-likes">♥ {likes}</span>}
           {time && <span>{time}</span>}
+          {(recipe.diet ?? []).map((d) => (
+            <span key={d} className="diet-badge diet-badge-small" title={DIET_LABEL[d]}>{DIET_SHORT[d] ?? d}</span>
+          ))}
           {recipe.tags.slice(0, 3).map((t) => <span key={t} className="tag">{t}</span>)}
         </div>
       </div>

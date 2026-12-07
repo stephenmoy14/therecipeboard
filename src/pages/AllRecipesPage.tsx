@@ -5,6 +5,7 @@ import { NewRecipeButton } from '../components/NewRecipeButton'
 import { RecipeCard, coverThumbPath } from '../components/RecipeCard'
 import { getProfileCards, listAllRecipes } from '../lib/recipes'
 import { hasAllTags, matchesQuery, score, sortRecipes, tagCounts, type SortKey } from '../lib/search'
+import { DIETS, hasAllDiets } from '../lib/diet'
 import type { ProfileCard, RecipeWithPhotos } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
 
@@ -14,7 +15,7 @@ const SORTS: { key: SortKey; label: string }[] = [
   { key: 'az', label: 'A–Z' },
   { key: 'quickest', label: 'Quickest' },
 ]
-const VISIBLE_TAGS = 12
+const VISIBLE_TAGS = 10
 
 export function AllRecipesPage() {
   const { user } = useAuth()
@@ -27,6 +28,8 @@ export function AllRecipesPage() {
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const selectedTags = params.getAll('tag')
+  const selectedDiets = params.getAll('diet')
+  const [tagSearch, setTagSearch] = useState('')
   const sort = (params.get('sort') as SortKey | null) ?? 'recent'
   const show = (params.get('show') as Show | null) ?? 'all'
 
@@ -55,29 +58,33 @@ export function AllRecipesPage() {
   }, [recipes, show, user])
 
   const visible = useMemo(() => {
-    const filtered = byOwner.filter((r) => hasAllTags(r, selectedTags) && matchesQuery(r, query))
+    const filtered = byOwner.filter((r) => hasAllTags(r, selectedTags) && hasAllDiets(r, selectedDiets) && matchesQuery(r, query))
     const sorted = sortRecipes(filtered, sort)
     // While searching, best matches first (stable within equal scores).
     return query.trim() ? [...sorted].sort((a, b) => score(b, query) - score(a, query)) : sorted
     // selectedTags is a fresh array each render; compare by value.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [byOwner, query, sort, selectedTags.join('|')])
+  }, [byOwner, query, sort, selectedTags.join('|'), selectedDiets.join('|')])
 
   const tags = useMemo(() => tagCounts(byOwner), [byOwner])
   const hasShared = !!recipes && !!user && recipes.some((r) => r.owner_id !== user.id)
-  const filtering = !!query || selectedTags.length > 0
+  const filtering = !!query || selectedTags.length > 0 || selectedDiets.length > 0
+  const dietsInUse = DIETS.filter((d) => byOwner.some((r) => (r.diet ?? []).includes(d.key)))
   const urls = useSignedUrls(visible.map(coverThumbPath))
 
-  function toggleTag(tag: string) {
+  function toggleParam(key: 'tag' | 'diet', value: string) {
     update((p) => {
-      const current = p.getAll('tag')
-      p.delete('tag')
-      const next = current.includes(tag) ? current.filter((t) => t !== tag) : [...current, tag]
-      next.forEach((t) => p.append('tag', t))
+      const current = p.getAll(key)
+      p.delete(key)
+      const next = current.includes(value) ? current.filter((t) => t !== value) : [...current, value]
+      next.forEach((t) => p.append(key, t))
     })
   }
+  const toggleTag = (tag: string) => toggleParam('tag', tag)
 
-  const shownTags = showAllTags ? [...tags] : tags.slice(0, VISIBLE_TAGS)
+  const shownTags = showAllTags
+    ? tags.filter(([t]) => !tagSearch || t.includes(tagSearch.trim().toLowerCase()))
+    : tags.slice(0, VISIBLE_TAGS)
   // Keep selected tags visible even when collapsed.
   for (const t of selectedTags) if (!shownTags.some(([name]) => name === t)) shownTags.push([t, 0])
 
@@ -130,8 +137,23 @@ export function AllRecipesPage() {
             )}
           </div>
 
+          {dietsInUse.length > 0 && (
+            <div className="tag-filters" aria-label="Diet">
+              {dietsInUse.map((d) => (
+                <button key={d.key} className={`chip chip-diet ${selectedDiets.includes(d.key) ? 'active' : ''}`}
+                  onClick={() => toggleParam('diet', d.key)} aria-pressed={selectedDiets.includes(d.key)}>
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {tags.length > 0 && (
             <div className="tag-filters">
+              {showAllTags && (
+                <input type="search" className="search search-small" placeholder="Find a tag…" value={tagSearch}
+                  onChange={(e) => setTagSearch(e.target.value)} aria-label="Find a tag" autoFocus />
+              )}
               {shownTags.map(([tag, count]) => (
                 <button key={tag} className={`chip ${selectedTags.includes(tag) ? 'active' : ''}`} onClick={() => toggleTag(tag)}
                   aria-pressed={selectedTags.includes(tag)}>
@@ -139,7 +161,7 @@ export function AllRecipesPage() {
                 </button>
               ))}
               {tags.length > VISIBLE_TAGS && (
-                <button className="link-btn" onClick={() => setShowAllTags((v) => !v)}>
+                <button className="link-btn" onClick={() => { setShowAllTags((v) => !v); setTagSearch('') }}>
                   {showAllTags ? 'Fewer tags' : `All ${tags.length} tags`}
                 </button>
               )}
@@ -150,7 +172,7 @@ export function AllRecipesPage() {
             <p className="muted results-line">
               {visible.length} {visible.length === 1 ? 'recipe' : 'recipes'}
               {' · '}
-              <button className="link-btn" onClick={() => update((p) => { p.delete('q'); p.delete('tag') })}>
+              <button className="link-btn" onClick={() => update((p) => { p.delete('q'); p.delete('tag'); p.delete('diet') })}>
                 Clear filters
               </button>
             </p>

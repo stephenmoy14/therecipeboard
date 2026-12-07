@@ -8,6 +8,7 @@ import {
 } from '../lib/social'
 import type { ProfileCard, RecipeWithPhotos } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
+import { DIETS } from '../lib/diet'
 
 type ExploreSort = 'new' | 'liked'
 
@@ -25,6 +26,8 @@ export function ExplorePage() {
   const query = params.get('q') ?? ''
   const selectedTags = params.getAll('tag')
   const tagKey = selectedTags.join('|')
+  const selectedDiets = params.getAll('diet')
+  const dietKey = selectedDiets.join('|')
   const sort = (params.get('sort') as ExploreSort | null) ?? 'new'
   const debouncedQuery = useDebounced(query, 300)
 
@@ -65,7 +68,7 @@ export function ExplorePage() {
   useEffect(() => {
     let cancelled = false
     setError(null)
-    searchPublicRecipes({ query: debouncedQuery, tags: tagKey ? tagKey.split('|') : [], sort, offset: 0 })
+    searchPublicRecipes({ query: debouncedQuery, tags: tagKey ? tagKey.split('|') : [], diet: dietKey ? dietKey.split('|') : [], sort, offset: 0 })
       .then(async (list) => {
         if (cancelled) return
         setRecipes(list)
@@ -76,13 +79,13 @@ export function ExplorePage() {
     return () => {
       cancelled = true
     }
-  }, [debouncedQuery, tagKey, sort])
+  }, [debouncedQuery, tagKey, dietKey, sort])
 
   async function loadMore() {
     if (!recipes) return
     setLoadingMore(true)
     try {
-      const more = await searchPublicRecipes({ query: debouncedQuery, tags: selectedTags, sort, offset: recipes.length })
+      const more = await searchPublicRecipes({ query: debouncedQuery, tags: selectedTags, diet: selectedDiets, sort, offset: recipes.length })
       setRecipes([...recipes, ...more])
       setHasMore(more.length === EXPLORE_PAGE_SIZE)
       await enrich(more)
@@ -94,16 +97,17 @@ export function ExplorePage() {
   }
 
   const urls = useSignedUrls([...(recipes ?? []).map(coverThumbPath), ...cookbooks.map((c) => c.cover_thumb)])
-  const searching = !!query.trim() || selectedTags.length > 0
+  const searching = !!query.trim() || selectedTags.length > 0 || selectedDiets.length > 0
 
-  function toggleTag(tag: string) {
+  function toggleParam(key: 'tag' | 'diet', value: string) {
     update((p) => {
-      const current = p.getAll('tag')
-      p.delete('tag')
-      const next = current.includes(tag) ? current.filter((t) => t !== tag) : [...current, tag]
-      next.forEach((t) => p.append('tag', t))
+      const current = p.getAll(key)
+      p.delete(key)
+      const next = current.includes(value) ? current.filter((t) => t !== value) : [...current, value]
+      next.forEach((t) => p.append(key, t))
     })
   }
+  const toggleTag = (tag: string) => toggleParam('tag', tag)
 
   return (
     <section className="page">
@@ -121,6 +125,15 @@ export function ExplorePage() {
           <button className={sort === 'new' ? 'active' : ''} onClick={() => update((p) => p.delete('sort'))}>Newest</button>
           <button className={sort === 'liked' ? 'active' : ''} onClick={() => update((p) => p.set('sort', 'liked'))}>Most liked</button>
         </div>
+      </div>
+
+      <div className="tag-filters" aria-label="Diet">
+        {DIETS.map((d) => (
+          <button key={d.key} className={`chip chip-diet ${selectedDiets.includes(d.key) ? 'active' : ''}`}
+            onClick={() => toggleParam('diet', d.key)} aria-pressed={selectedDiets.includes(d.key)}>
+            {d.label}
+          </button>
+        ))}
       </div>
 
       {tags.length > 0 && (

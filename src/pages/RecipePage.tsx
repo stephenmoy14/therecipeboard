@@ -8,13 +8,14 @@ import { Comments } from '../components/Comments'
 import { LikeSaveButtons } from '../components/LikeSaveButtons'
 import { MadeThis } from '../components/MadeThis'
 import { MakeCopyButton } from '../components/MakeCopyButton'
+import { DIET_LABEL } from '../lib/diet'
 import { Icon } from '../components/Icon'
 import { Menu, MenuItem, MenuLink } from '../components/Menu'
 import { ReportButton } from '../components/ReportButton'
 import { toast } from '../components/Toast'
 import { adminUnpublish, useIsAdmin } from '../lib/moderation'
 import { SignInPrompt } from '../components/PublicLayout'
-import { scaledText } from '../lib/ingredients'
+import { displayIngredient, displayStep, loadUnitSystem, saveUnitSystem, type UnitSystem } from '../lib/units'
 import { deleteRecipe, formatMinutes, getProfileCards, getRecipe, ownerPhotos, totalMinutes } from '../lib/recipes'
 import type { ProfileCard, RecipeWithPhotos } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
@@ -33,6 +34,7 @@ export function RecipePage() {
   const [multiplier, setMultiplier] = useState(1)
   const [checked, setChecked] = useState<Set<number>>(new Set())
   const [activePhoto, setActivePhoto] = useState(0)
+  const [units, setUnits] = useState<UnitSystem>(loadUnitSystem)
   const isAdmin = useIsAdmin()
 
   async function reloadPhotos() {
@@ -150,6 +152,7 @@ export function RecipePage() {
           {totalMinutes(recipe) && recipe.prep_min && recipe.cook_min
             ? <span><strong>Total</strong> {formatMinutes(totalMinutes(recipe))}</span> : null}
           {recipe.tags.map((t) => <span key={t} className="tag">{t}</span>)}
+          {(recipe.diet ?? []).map((d) => <span key={d} className="diet-badge" title="Diet label set by the person who added the recipe">{DIET_LABEL[d] ?? d}</span>)}
         </div>
         <div className="recipe-actions">
           {recipe.steps.length > 0 && (
@@ -211,6 +214,15 @@ export function RecipePage() {
                 ))}
               </div>
             )}
+            <div className="segmented segmented-small" aria-label="Units">
+              {(['original', 'us', 'metric'] as UnitSystem[]).map((u) => (
+                <button key={u} className={u === units ? 'active' : ''} aria-pressed={u === units}
+                  title={u === 'original' ? 'Show amounts as written' : u === 'us' ? 'Cups, ounces, °F' : 'Grams, millilitres, °C'}
+                  onClick={() => { setUnits(u); saveUnitSystem(u) }}>
+                  {u === 'original' ? 'As written' : u === 'us' ? 'US' : 'Metric'}
+                </button>
+              ))}
+            </div>
           </div>
           {recipe.ingredients.length === 0 && <p className="muted">No ingredients listed.</p>}
           <ul className="checklist">
@@ -222,7 +234,7 @@ export function RecipePage() {
                   {header && <h3 className="group">{header}</h3>}
                   <label className={checked.has(i) ? 'done' : ''}>
                     <input type="checkbox" checked={checked.has(i)} onChange={() => toggle(i)} />
-                    <span>{scaledText(ing, factor)}</span>
+                    <span>{displayIngredient(ing, factor, units)}</span>
                   </label>
                 </li>
               )
@@ -234,7 +246,7 @@ export function RecipePage() {
           <h2>Steps</h2>
           {recipe.steps.length === 0 && <p className="muted">No steps listed.</p>}
           <ol>
-            {recipe.steps.map((s, i) => <li key={i}>{s.text}</li>)}
+            {recipe.steps.map((s, i) => <li key={i}>{displayStep(s.text, units)}</li>)}
           </ol>
         </section>
       </div>

@@ -5,6 +5,9 @@ import {
   ingredientsToRows, linesToRows, newRow, parseTags, rowsToIngredients, rowsToSteps, stepsToRows, type Row,
 } from '../lib/ingredients'
 import { ListEditor } from '../components/ListEditor'
+import { DIETS, matchExistingTag } from '../lib/diet'
+import { listAllRecipes } from '../lib/recipes'
+import { tagCounts } from '../lib/search'
 import type { RecipeDraft } from '../lib/importText'
 import { galleryHasImported, getRecipe, ownerPhotos, saveRecipe, type GalleryItem } from '../lib/recipes'
 import { addRecipeToCookbook } from '../lib/cookbooks'
@@ -41,6 +44,8 @@ export function RecipeEditorPage() {
   const [ingredientRows, setIngredientRows] = useState<Row[]>(() => [newRow()])
   const [stepRows, setStepRows] = useState<Row[]>(() => [newRow()])
   const [tagsText, setTagsText] = useState('')
+  const [diet, setDiet] = useState<string[]>([])
+  const [knownTags, setKnownTags] = useState<string[]>([])
   const [isPublic, setIsPublic] = useState(false)
   const [gallery, setGallery] = useState<GalleryItem[]>([])
   const [removed, setRemoved] = useState<RecipePhoto[]>([])
@@ -102,6 +107,7 @@ export function RecipeEditorPage() {
         setIngredientRows(atLeastOne(ingredientsToRows(r.ingredients ?? [])))
         setStepRows(atLeastOne(stepsToRows(r.steps ?? [])))
         setTagsText(r.tags.join(', '))
+        setDiet(r.diet ?? [])
         setIsPublic(r.visibility === 'public')
         setFromPrivate(r.from_private)
         setImportedFrom(r.imported_from)
@@ -110,6 +116,13 @@ export function RecipeEditorPage() {
       .catch((e: Error) => setLoadError(e.message))
       .finally(() => setLoading(false))
   }, [id, user])
+
+  useEffect(() => {
+    if (!user) return
+    listAllRecipes(user.id)
+      .then((list) => setKnownTags(tagCounts(list).map(([t]) => t)))
+      .catch(() => setKnownTags([]))
+  }, [user])
 
   // Free preview images when leaving the page.
   const galleryRef = useRef(gallery)
@@ -170,7 +183,8 @@ export function RecipeEditorPage() {
           cook_min: toInt(cookMin),
           ingredients: rowsToIngredients(ingredientRows),
           steps: rowsToSteps(stepRows),
-          tags: parseTags(tagsText),
+          tags: [...new Set(parseTags(tagsText).map((t) => matchExistingTag(t, knownTags)))],
+          diet,
           visibility: isPublic && !fromPrivate && !hasImportedPhotos ? 'public' : 'private',
         },
         gallery,
@@ -196,6 +210,18 @@ export function RecipeEditorPage() {
       setSaving(false)
       setProgress(null)
     }
+  }
+
+  // Tags already in use (yours and shared), most used first; offered as you type.
+  const currentTags = parseTags(tagsText)
+  const typing = (tagsText.split(',').pop() ?? '').trim().toLowerCase()
+  const tagSuggestions = knownTags
+    .filter((t) => !currentTags.includes(t) && (!typing || t.startsWith(typing)))
+    .slice(0, 8)
+  function addTag(tag: string) {
+    const parts = tagsText.split(',').map((p) => p.trim()).filter(Boolean)
+    if (typing && !currentTags.slice(0, -1).includes(typing) && tag.startsWith(typing)) parts.pop()
+    setTagsText([...parts, tag].join(', ') + ', ')
   }
 
   const hasImportedPhotos = galleryHasImported(gallery)
@@ -297,10 +323,34 @@ export function RecipeEditorPage() {
           <span className="hint">One step per row; press Enter for the next (Shift+Enter for a new line within a step).</span>
         </div>
 
+        <div className="field">
+          <span>Diet</span>
+          <div className="chip-row" role="group" aria-label="Diet labels">
+            {DIETS.map((d) => {
+              const on = diet.includes(d.key)
+              return (
+                <button key={d.key} type="button" className={`chip ${on ? 'active' : ''}`} aria-pressed={on}
+                  onClick={() => setDiet((cur) => (on ? cur.filter((x) => x !== d.key) : [...cur, d.key]))}>
+                  {d.label}
+                </button>
+              )
+            })}
+          </div>
+          <span className="hint">Only tick what's true for the whole recipe. People with allergies should still check the ingredients.</span>
+        </div>
+
         <label className="field">
           <span>Tags</span>
           <input value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="dessert, thanksgiving, pie" />
-          <span className="hint">Separate with commas.</span>
+          {tagSuggestions.length > 0 && (
+            <span className="chip-row tag-suggestions">
+              <span className="hint">Your tags:</span>
+              {tagSuggestions.map((t) => (
+                <button key={t} type="button" className="chip chip-small" onClick={() => addTag(t)}>{t}</button>
+              ))}
+            </span>
+          )}
+          <span className="hint">Separate with commas. Picking an existing tag keeps your list tidy.</span>
         </label>
 
         <label className={`toggle ${fromPrivate || hasImportedPhotos ? 'disabled' : ''}`}>

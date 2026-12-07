@@ -50,6 +50,7 @@ export type Recipe = {
   original_author_id: string | null
   from_private: boolean
   imported_from: string | null
+  diet: string[]
   created_at: string
   updated_at: string
 }
@@ -59,5 +60,5 @@ export type RecipeWithPhotos = Recipe & { recipe_photos: RecipePhoto[] }
 // Fields the editor writes.
 export type RecipeInput = Pick<
   Recipe,
-  'title' | 'description' | 'source_name' | 'servings' | 'prep_min' | 'cook_min' | 'ingredients' | 'steps' | 'tags' | 'visibility'
+  'title' | 'description' | 'source_name' | 'servings' | 'prep_min' | 'cook_min' | 'ingredients' | 'steps' | 'tags' | 'visibility' | 'diet'
 >

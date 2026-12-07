@@ -5,6 +5,7 @@ import { getCookbook, type CookbookDetail } from '../lib/cookbooks'
 import { formatMinutes, getProfileCards, ownerPhotos } from '../lib/recipes'
 import type { ProfileCard, RecipeWithPhotos } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
+import { DIET_LABEL } from '../lib/diet'
 
 // A whole cookbook laid out for paper: a cover, a contents page, then one recipe
 // per page. "Save as PDF" in the browser's print dialog makes the PDF.
@@ -93,6 +94,7 @@ export function PrintRecipe({ recipe, photoUrl, author }: { recipe: RecipeWithPh
     recipe.servings && `Serves ${recipe.servings}`,
     recipe.prep_min && `Prep ${formatMinutes(recipe.prep_min)}`,
     recipe.cook_min && `Cook ${formatMinutes(recipe.cook_min)}`,
+    ...(recipe.diet ?? []).map((d) => DIET_LABEL[d] ?? d),
   ].filter(Boolean)
 
   return (

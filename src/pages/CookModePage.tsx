@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { findDurations, formatClock } from '../lib/durations'
-import { scaledText } from '../lib/ingredients'
+import { displayIngredient, displayStep, loadUnitSystem } from '../lib/units'
 import { getRecipe } from '../lib/recipes'
 import type { RecipeWithPhotos } from '../lib/types'
 
@@ -63,6 +63,7 @@ export function CookModePage() {
   const [showIngredients, setShowIngredients] = useState(false)
   const [checked, setChecked] = useState<Set<number>>(new Set())
   const [timers, setTimers] = useState<Timer[]>([])
+  const [units] = useState(loadUnitSystem) // same choice as on the recipe page
   const [now, setNow] = useState(Date.now())
   const wakeLock = useWakeLock()
   const touchStart = useRef<number | null>(null)
@@ -164,7 +165,7 @@ export function CookModePage() {
                   else next.add(i)
                   return next
                 })} />
-                <span>{ing.group && (i === 0 || recipe.ingredients[i - 1].group !== ing.group) ? <em className="muted">{ing.group}: </em> : null}{scaledText(ing, factor)}</span>
+                <span>{ing.group && (i === 0 || recipe.ingredients[i - 1].group !== ing.group) ? <em className="muted">{ing.group}: </em> : null}{displayIngredient(ing, factor, units)}</span>
               </label>
             </li>
           ))}
@@ -174,7 +175,7 @@ export function CookModePage() {
       ) : (
         <main className="cook-main">
           <p className="cook-count">Step {step + 1} of {total}</p>
-          <p className="cook-step">{current.text}</p>
+          <p className="cook-step">{displayStep(current.text, units)}</p>
           {durations.length > 0 && (
             <div className="row wrap">
               {durations.map((d, i) => (
