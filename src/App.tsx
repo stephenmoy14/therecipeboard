@@ -13,6 +13,7 @@ import { CookModePage } from './pages/CookModePage'
 import { PrintCookbookPage } from './pages/PrintCookbookPage'
 import { PrintRecipePage } from './pages/PrintRecipePage'
 import { ExplorePage } from './pages/ExplorePage'
+import { GroceriesPage } from './pages/GroceriesPage'
 import { ImportPage } from './pages/ImportPage'
 import { JoinPage } from './pages/JoinPage'
 import { MealPlanPage } from './pages/MealPlanPage'
@@ -71,6 +72,7 @@ function AppRoutes() {
             <Route path="shared" element={<SharedPage />} />
             <Route path="saved" element={<SavedPage />} />
             <Route path="plan" element={<MealPlanPage />} />
+            <Route path="groceries" element={<GroceriesPage />} />
             <Route path="recipes/new" element={<RecipeEditorPage />} />
             <Route path="recipes/import" element={<ImportPage />} />
             <Route path="recipes/:id/edit" element={<RecipeEditorPage />} />

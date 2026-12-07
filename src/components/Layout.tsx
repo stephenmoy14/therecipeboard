@@ -9,6 +9,7 @@ import { RECIPE_DRAG_TYPE, type DraggedRecipe } from './RecipeCard'
 import { toast } from './Toast'
 import { Icon } from './Icon'
 import { NewRecipeButton } from './NewRecipeButton'
+import { OfflineBanner } from './OfflineBanner'
 import { useIsAdmin } from '../lib/moderation'
 
 const nav = [
@@ -17,6 +18,7 @@ const nav = [
   { to: '/shared', label: 'Shared With Me' },
   { to: '/saved', label: 'Saved' },
   { to: '/plan', label: 'Meal Plan' },
+  { to: '/groceries', label: 'Grocery List' },
   { to: '/explore', label: 'Explore' },
 ]
 
@@ -122,6 +124,7 @@ export function Layout() {
       </aside>
 
       <main className="content">
+        <OfflineBanner />
         <Outlet />
       </main>
     </div>

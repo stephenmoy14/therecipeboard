@@ -115,6 +115,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     signOut: async () => {
       await supabase.auth.signOut()
+      // Don't leave this person's recipes on a shared device.
+      navigator.serviceWorker?.controller?.postMessage({ type: 'clear-user-data' })
+      try {
+        await Promise.all([caches.delete('data'), caches.delete('images')])
+        localStorage.removeItem('signed-urls')
+      } catch {
+        /* nothing saved */
+      }
     },
   }
 

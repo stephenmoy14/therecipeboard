@@ -60,6 +60,11 @@ export function MealPlanPage() {
           <button className="btn btn-small" onClick={() => setParams({}, { replace: true })}>This week</button>
           <button className="btn btn-small" onClick={() => goWeek(1)} aria-label="Next week">→</button>
           {!!entries?.length && (
+            <Link to="/groceries" className="btn btn-small" title="Open the grocery list to add this week's meals">
+              Grocery list
+            </Link>
+          )}
+          {!!entries?.length && (
             <button className="btn btn-small" onClick={() => downloadIcs(entries, `meal-plan-${weekKey}.ics`)}
               title="A calendar file for Google Calendar, Apple Calendar or Outlook">
               📅 Download week

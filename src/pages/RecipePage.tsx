@@ -8,6 +8,7 @@ import { Comments } from '../components/Comments'
 import { LikeSaveButtons } from '../components/LikeSaveButtons'
 import { MadeThis } from '../components/MadeThis'
 import { MakeCopyButton } from '../components/MakeCopyButton'
+import { AddToGroceries } from '../components/AddToGroceries'
 import { DIET_LABEL } from '../lib/diet'
 import { Icon } from '../components/Icon'
 import { Menu, MenuItem, MenuLink } from '../components/Menu'
@@ -172,6 +173,7 @@ export function RecipePage() {
           <AddToPlanButton recipe={recipe} />
           {!user && <SignInPrompt>Sign in to save or make a copy</SignInPrompt>}
           <Menu>
+            <AddToGroceries recipe={recipe} factor={factor} />
             <MenuLink icon="print" to={`/recipes/${recipe.id}/print`}>Print or save as PDF</MenuLink>
             {user && !isOwner && <MakeCopyButton recipe={recipe} owner={owner} />}
             {isOwner && <MenuLink icon="history" to={`/recipes/${recipe.id}/history`}>Version history</MenuLink>}

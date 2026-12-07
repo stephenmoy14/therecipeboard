@@ -78,14 +78,40 @@ export async function signedUrls(paths: string[]): Promise<Record<string, string
     else missing.push(p)
   }
   if (missing.length) {
-    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(missing, TTL_SECONDS)
-    if (error) console.error('Could not sign photo URLs', error)
+    let data: { path: string | null; signedUrl: string }[] | null = null
+    try {
+      const res = await supabase.storage.from(BUCKET).createSignedUrls(missing, TTL_SECONDS)
+      if (res.error) console.error('Could not sign photo URLs', res.error)
+      data = res.data
+    } catch (e) {
+      console.warn('Offline? Using saved photo links', e)
+    }
     for (const row of data ?? []) {
       if (row.signedUrl && row.path) {
         result[row.path] = row.signedUrl
         cache.set(row.path, { url: row.signedUrl, expires: now + TTL_SECONDS * 1000 })
       }
     }
+    rememberLinks(result)
+    // Offline: an expired link still finds the photo the app saved (by path).
+    const saved = savedLinks()
+    for (const p of missing) if (!result[p] && saved[p]) result[p] = saved[p]
   }
   return result
+}
+
+// Last signed link per photo path, kept on the device so saved photos still
+// show offline. Capped so it doesn't grow forever.
+const LINKS_KEY = 'signed-urls'
+function savedLinks(): Record<string, string> {
+  try { return JSON.parse(localStorage.getItem(LINKS_KEY) ?? '{}') } catch { return {} }
+}
+function rememberLinks(fresh: Record<string, string>) {
+  if (!Object.keys(fresh).length) return
+  try {
+    const merged = { ...savedLinks(), ...fresh }
+    const keys = Object.keys(merged)
+    const trimmed = Object.fromEntries(keys.slice(Math.max(0, keys.length - 400)).map((k) => [k, merged[k]]))
+    localStorage.setItem(LINKS_KEY, JSON.stringify(trimmed))
+  } catch { /* storage full or unavailable */ }
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { NewRecipeButton } from '../components/NewRecipeButton'
+import { WhatsNew } from '../components/WhatsNew'
 import { RecipeCard, coverThumbPath } from '../components/RecipeCard'
 import { getProfileCards, listAllRecipes } from '../lib/recipes'
 import { hasAllTags, matchesQuery, score, sortRecipes, tagCounts, type SortKey } from '../lib/search'
@@ -94,6 +95,8 @@ export function AllRecipesPage() {
         <h1>All Recipes</h1>
         <NewRecipeButton />
       </div>
+
+      <WhatsNew />
 
       {error && <p className="error">{error}</p>}
       {!recipes && !error && <p className="muted">Loading…</p>}

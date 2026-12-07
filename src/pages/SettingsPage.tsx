@@ -4,6 +4,7 @@ import { db } from '../lib/supabase'
 import { Link } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 import { DeleteAccount } from '../components/DeleteAccount'
+import { InstallApp } from '../components/InstallApp'
 
 export function SettingsPage() {
   const { user, profile, profileError, refreshProfile } = useAuth()
@@ -82,6 +83,8 @@ export function SettingsPage() {
           <Link to={`/people/${user.id}`} className="link settings-profile-link">View your profile page</Link>
         </div>
       </form>
+
+      <InstallApp />
 
       <DeleteAccount />
     </section>
