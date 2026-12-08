@@ -6,7 +6,7 @@ import { toast } from '../components/Toast'
 import {
   AISLES, addGroceries, aisleFor, listGroceries, mergeIngredients, removeGroceries, setChecked, type GroceryItem,
 } from '../lib/groceries'
-import { addDays, listPlan, startOfWeek, toISODate } from '../lib/mealplan'
+import { addDays, listPlan, markAddedToGroceries, startOfWeek, toISODate } from '../lib/mealplan'
 import { getRecipe } from '../lib/recipes'
 
 // Your grocery list, grouped by store aisle. Ticked items drop to the bottom
@@ -56,12 +56,19 @@ export function GroceriesPage() {
     setBusy(true)
     try {
       const start = addDays(startOfWeek(new Date()), offsetWeeks * 7)
-      const plan = await listPlan(toISODate(start), toISODate(addDays(start, 6)))
-      const recipeIds = [...new Set(plan.map((p) => p.recipe_id).filter((x): x is string => !!x))]
-      if (!recipeIds.length) {
-        toast(offsetWeeks ? 'Nothing planned next week yet.' : 'Nothing planned this week yet.')
+      const week = offsetWeeks ? 'next week' : 'this week'
+      const planned = (await listPlan(toISODate(start), toISODate(addDays(start, 6)))).filter((p) => p.recipe_id)
+      if (!planned.length) {
+        toast(`No recipes planned ${week} yet.`)
         return
       }
+      // Only meals that aren't on the list yet, unless you ask to add them all again.
+      let plan = planned.filter((p) => !p.added_to_groceries)
+      if (!plan.length) {
+        if (!confirm(`All of ${week}'s meals are already on your list. Add them again?`)) return
+        plan = planned
+      }
+      const recipeIds = [...new Set(plan.map((p) => p.recipe_id as string))]
       const recipes = (await Promise.all(recipeIds.map(getRecipe))).filter((r) => r !== null)
       // A recipe planned twice counts twice.
       const parts = recipes.flatMap((r) => {
@@ -70,7 +77,10 @@ export function GroceriesPage() {
       })
       const drafts = mergeIngredients(parts)
       await addGroceries(drafts)
-      toast(`Added ${drafts.length} items from ${recipes.length} ${recipes.length === 1 ? 'recipe' : 'recipes'}`)
+      await markAddedToGroceries(plan.map((p) => p.id))
+      const meals = plan.length === 1 ? '1 meal' : `${plan.length} meals`
+      const skipped = planned.length - plan.length
+      toast(`Added ${drafts.length} items from ${meals}${skipped ? ` (${skipped} already on your list)` : ''}`)
       await load()
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e), 'error')

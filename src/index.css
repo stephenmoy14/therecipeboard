@@ -606,3 +606,6 @@ a.plan-title:hover { color: var(--accent); }
 .install-head img { border-radius: 13px; box-shadow: 0 2px 8px rgba(181, 83, 46, 0.25); flex: none; }
 .install-app h2 { font-size: 1.2rem; margin: 0 0 2px; }
 .install-app p { margin: 0 0 12px; }
+
+.plan-on-list { font-size: 12px; color: #4f7a3a; }
+.plan-on-list::before { content: '✓ '; }

@@ -13,6 +13,7 @@ export type PlanEntry = {
   meal: Meal
   recipe_id: string | null
   note: string | null
+  added_to_groceries: boolean
   recipes: { id: string; title: string } | null
 }
 
@@ -39,7 +40,7 @@ export function startOfWeek(d: Date): Date {
 export async function listPlan(from: string, to: string): Promise<PlanEntry[]> {
   const { data, error } = await db
     .from('meal_plan')
-    .select('id, day, meal, recipe_id, note, recipes(id, title)')
+    .select('id, day, meal, recipe_id, note, added_to_groceries, recipes(id, title)')
     .gte('day', from)
     .lte('day', to)
     .order('day')
@@ -56,6 +57,13 @@ export async function addToPlan(entry: { day: string; meal: Meal; recipe_id?: st
     recipe_id: entry.recipe_id ?? null,
     note: entry.note?.trim() || null,
   })
+  if (error) throw error
+}
+
+// Remember that these meals' ingredients are on the grocery list.
+export async function markAddedToGroceries(ids: string[]) {
+  if (!ids.length) return
+  const { error } = await db.from('meal_plan').update({ added_to_groceries: true }).in('id', ids)
   if (error) throw error
 }
 

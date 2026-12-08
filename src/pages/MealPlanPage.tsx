@@ -91,6 +91,7 @@ export function MealPlanPage() {
                       ? <Link to={`/recipes/${e.recipes.id}`} className="plan-title">{e.recipes.title}</Link>
                       : <span className="plan-title">{e.recipe_id ? 'Recipe no longer available' : e.note}</span>}
                     {e.recipes && e.note && <span className="muted hint">{e.note}</span>}
+                    {e.recipes && e.added_to_groceries && <span className="plan-on-list">On grocery list</span>}
                     <span className="plan-actions">
                       <a href={googleCalendarUrl(e)} target="_blank" rel="noreferrer" title="Add to Google Calendar">📅</a>
                       <button onClick={() => remove(e)} aria-label="Remove from plan">✕</button>
