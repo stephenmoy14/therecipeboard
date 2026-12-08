@@ -601,6 +601,8 @@ a.plan-title:hover { color: var(--accent); }
 
 /* Offline and install */
 .offline-banner { margin: -8px 0 16px; padding: 10px 14px; border-radius: 10px; background: #fff4d6; color: #6b4e00; font-size: 14px; }
-.install-app { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
-.install-app h2 { font-size: 1.2rem; margin-bottom: 4px; }
+.install-app { margin-top: 40px; padding: 20px; border-radius: 14px; background: #f6e9df; border: 1px solid #ecd3c2; }
+.install-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.install-head img { border-radius: 13px; box-shadow: 0 2px 8px rgba(181, 83, 46, 0.25); flex: none; }
+.install-app h2 { font-size: 1.2rem; margin: 0 0 2px; }
 .install-app p { margin: 0 0 12px; }

@@ -78,7 +78,7 @@ export async function signedUrls(paths: string[]): Promise<Record<string, string
     else missing.push(p)
   }
   if (missing.length) {
-    let data: { path: string | null; signedUrl: string }[] | null = null
+    let data: { path: string | null; signedUrl: string | null }[] | null = null
     try {
       const res = await supabase.storage.from(BUCKET).createSignedUrls(missing, TTL_SECONDS)
       if (res.error) console.error('Could not sign photo URLs', res.error)

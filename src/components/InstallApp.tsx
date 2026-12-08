@@ -29,7 +29,13 @@ export function InstallApp() {
 
   return (
     <section className="install-app">
-      <h2>Install the app</h2>
+      <div className="install-head">
+        <img src="/icon-192.png" alt="" width="56" height="56" />
+        <div>
+          <h2>Install the app</h2>
+          <span className="muted">The Recipe Board on your home screen</span>
+        </div>
+      </div>
       {installed ? (
         <p className="muted">It's installed on this device. Recipes you've opened are saved for when you're offline.</p>
       ) : prompt ? (
