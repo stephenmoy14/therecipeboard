@@ -7,6 +7,7 @@ import {
 } from '../lib/moderation'
 import { timeAgo } from '../lib/comments'
 import { useSignedUrls } from '../lib/useSignedUrls'
+import { errorMessage } from '../lib/errors'
 
 const REASON_LABEL = Object.fromEntries(REASONS.map((r) => [r.key, r.label]))
 const TYPE_LABEL = { recipe: 'Recipe', cookbook: 'Cookbook', comment: 'Comment', photo: 'Photo' } as const
@@ -28,7 +29,7 @@ export function AdminPage() {
     try {
       setRows(await listReports(status))
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
       setRows([])
     }
   }, [status])
@@ -56,7 +57,7 @@ export function AdminPage() {
       toast(label)
       await load()
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     } finally {
       setBusy(null)
     }

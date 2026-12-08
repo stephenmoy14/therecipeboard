@@ -10,6 +10,7 @@ import { Avatar } from './Avatar'
 import { Modal } from './Modal'
 import { toast } from './Toast'
 import { Icon } from './Icon'
+import { errorMessage } from '../lib/errors'
 
 const INVITE_ROLES: InviteRole[] = ['viewer', 'contributor', 'co_owner']
 const EXPIRY = [
@@ -75,7 +76,7 @@ export function MembersModal({ detail, onClose, onChanged }: {
     try {
       setInvites(await listInvites(cookbook.id))
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     }
   }, [manager, cookbook.id])
 
@@ -93,7 +94,7 @@ export function MembersModal({ detail, onClose, onChanged }: {
       if (done) toast(done)
       await onChanged()
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     } finally {
       setBusy(null)
     }
@@ -112,7 +113,7 @@ export function MembersModal({ detail, onClose, onChanged }: {
       await loadInvites()
       await shareLink(inviteUrl(invite.code), cookbook.name)
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     } finally {
       setCreating(false)
     }
@@ -236,7 +237,7 @@ export function MembersModal({ detail, onClose, onChanged }: {
               navigate('/shared')
               await onChanged()
             } catch (e) {
-              toast(e instanceof Error ? e.message : String(e), 'error')
+              toast(errorMessage(e), 'error')
             }
           }}>Leave cookbook</button>
         </section>

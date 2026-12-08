@@ -4,6 +4,7 @@ import { REASONS, reportContent, type ReportReason, type ReportTarget } from '..
 import { MenuItem } from './Menu'
 import { Modal } from './Modal'
 import { toast } from './Toast'
+import { errorMessage } from '../lib/errors'
 
 const NOUN: Record<ReportTarget, string> = { recipe: 'recipe', cookbook: 'cookbook', comment: 'comment', photo: 'photo' }
 
@@ -25,7 +26,7 @@ export function ReportButton({ type, id, variant = 'link' }: { type: ReportTarge
       toast('Thanks — we’ll take a look.')
       setOpen(false)
     } catch (err) {
-      toast(err instanceof Error ? err.message : String(err), 'error')
+      toast(errorMessage(err), 'error')
     } finally {
       setSending(false)
     }

@@ -11,6 +11,7 @@ import { Icon } from './Icon'
 import { NewRecipeButton } from './NewRecipeButton'
 import { OfflineBanner } from './OfflineBanner'
 import { useIsAdmin } from '../lib/moderation'
+import { errorMessage } from '../lib/errors'
 
 const nav = [
   { to: '/', label: 'All Recipes', end: true },
@@ -45,7 +46,7 @@ export function Layout() {
       toast(`Added "${recipe.title}" to ${cookbook.name}`)
       refresh()
     } catch (err) {
-      toast(err instanceof Error ? err.message : String(err), 'error')
+      toast(errorMessage(err), 'error')
     }
   }
   const [open, setOpen] = useState(false)

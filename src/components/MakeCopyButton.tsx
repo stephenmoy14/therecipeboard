@@ -5,6 +5,7 @@ import type { ProfileCard, RecipeWithPhotos } from '../lib/types'
 import { MenuItem } from './Menu'
 import { Modal } from './Modal'
 import { toast } from './Toast'
+import { errorMessage } from '../lib/errors'
 
 export function MakeCopyButton({ recipe, owner }: { recipe: RecipeWithPhotos; owner?: ProfileCard }) {
   const navigate = useNavigate()
@@ -20,7 +21,7 @@ export function MakeCopyButton({ recipe, owner }: { recipe: RecipeWithPhotos; ow
       toast('Copy made — change it however you like')
       navigate(`/recipes/${id}/edit`)
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
       setCopying(false)
     }
   }

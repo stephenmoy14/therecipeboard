@@ -6,6 +6,7 @@ import type { Recipe } from '../lib/types'
 import { MenuItem } from './Menu'
 import { Modal } from './Modal'
 import { toast } from './Toast'
+import { errorMessage } from '../lib/errors'
 
 // Recipe page ⋯ menu: pick which ingredients go on the grocery list.
 // Things most kitchens have (salt, pepper, oil) start unticked.
@@ -29,7 +30,7 @@ export function AddToGroceries({ recipe, factor }: { recipe: Recipe; factor: num
       toast(`Added ${chosen.length} ${chosen.length === 1 ? 'item' : 'items'} to your grocery list`)
       setOpen(false)
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     } finally {
       setSaving(false)
     }

@@ -4,6 +4,7 @@ import { getStats, myLikes, mySaves, setLiked, setSaved } from '../lib/social'
 import type { Recipe } from '../lib/types'
 import { Icon } from './Icon'
 import { toast } from './Toast'
+import { errorMessage } from '../lib/errors'
 
 // Like and Save on a public recipe. Optimistic: the button flips at once and
 // rolls back if the server says no.
@@ -37,7 +38,7 @@ export function LikeSaveButtons({ recipe }: { recipe: Recipe }) {
     } catch (e) {
       setLikedState(!next)
       setLikes((n) => n + (next ? -1 : 1))
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     }
   }
 
@@ -49,7 +50,7 @@ export function LikeSaveButtons({ recipe }: { recipe: Recipe }) {
       toast(next ? 'Saved — find it under Saved' : 'Removed from Saved')
     } catch (e) {
       setSavedState(!next)
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     }
   }
 

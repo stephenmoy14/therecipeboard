@@ -9,6 +9,7 @@ import {
 import type { ProfileCard, RecipeWithPhotos } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
 import { DIETS } from '../lib/diet'
+import { errorMessage } from '../lib/errors'
 
 type ExploreSort = 'new' | 'liked'
 
@@ -90,7 +91,7 @@ export function ExplorePage() {
       setHasMore(more.length === EXPLORE_PAGE_SIZE)
       await enrich(more)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
     } finally {
       setLoadingMore(false)
     }

@@ -5,6 +5,7 @@ import { removePhotoFiles } from '../lib/photos'
 import { db } from '../lib/supabase'
 import { Modal } from './Modal'
 import { toast } from './Toast'
+import { errorMessage } from '../lib/errors'
 
 type PlanRow = { recipe_id: string; title: string; keep: boolean }
 
@@ -59,7 +60,7 @@ export function DeleteAccount() {
       toast('Your account was deleted')
       navigate('/', { replace: true })
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
       setWorking(false)
     }
   }

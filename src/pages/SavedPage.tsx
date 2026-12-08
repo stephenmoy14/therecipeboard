@@ -8,6 +8,7 @@ import { getProfileCards } from '../lib/recipes'
 import { listSaved, setSaved, type SavedItem } from '../lib/social'
 import type { ProfileCard } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
+import { errorMessage } from '../lib/errors'
 
 export function SavedPage() {
   const { user } = useAuth()
@@ -22,7 +23,7 @@ export function SavedPage() {
       setItems(list)
       setPeople(await getProfileCards(list.map((i) => i.recipes?.owner_id ?? '').filter(Boolean)))
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
     }
   }, [user])
 
@@ -38,7 +39,7 @@ export function SavedPage() {
       await setSaved(user.id, recipeId, false)
       await load()
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     }
   }
 

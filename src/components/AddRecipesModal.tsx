@@ -9,6 +9,7 @@ import { useSignedUrls } from '../lib/useSignedUrls'
 import { coverThumbPath } from './RecipeCard'
 import { Modal } from './Modal'
 import { Icon } from './Icon'
+import { errorMessage } from '../lib/errors'
 
 // Pick recipes to add to a cookbook. Recipes you can't add (someone else's
 // private recipe) are listed but disabled, with the reason.
@@ -61,7 +62,7 @@ export function AddRecipesModal({ cookbook, existing, onClose, onAdded, sections
       onAdded()
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
       setSaving(false)
     }
   }

@@ -7,6 +7,7 @@ import type { RecipeWithPhotos } from '../lib/types'
 import { IconButton } from './Menu'
 import { Modal } from './Modal'
 import { toast } from './Toast'
+import { errorMessage } from '../lib/errors'
 
 // Add a meal to the plan. With `recipe` set (from a recipe page) it only asks
 // when; with `day` set (from the plan page) it asks which recipe, or a note.
@@ -42,7 +43,7 @@ export function AddToPlanModal({ recipe, day, onClose, onAdded }: {
       onAdded?.()
       onClose()
     } catch (err) {
-      toast(err instanceof Error ? err.message : String(err), 'error')
+      toast(errorMessage(err), 'error')
       setSaving(false)
     }
   }

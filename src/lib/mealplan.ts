@@ -38,16 +38,15 @@ export function startOfWeek(d: Date): Date {
 
 // ---- data ----
 export async function listPlan(from: string, to: string): Promise<PlanEntry[]> {
-  const { data, error } = await db
-    .from('meal_plan')
-    .select('id, day, meal, recipe_id, note, added_to_groceries, recipes(id, title)')
-    .gte('day', from)
-    .lte('day', to)
-    .order('day')
-    .order('created_at')
+  const query = (cols: string) => db.from('meal_plan').select(cols).gte('day', from).lte('day', to).order('day').order('created_at')
+  let { data, error } = await query('id, day, meal, recipe_id, note, added_to_groceries, recipes(id, title)')
+  // Before the "on grocery list" migration has run, load the plan without it.
+  if (error?.code === '42703') ({ data, error } = await query('id, day, meal, recipe_id, note, recipes(id, title)'))
   if (error) throw error
   const order = (m: Meal) => MEALS.indexOf(m)
-  return ((data ?? []) as unknown as PlanEntry[]).sort((a, b) => a.day.localeCompare(b.day) || order(a.meal) - order(b.meal))
+  return ((data ?? []) as unknown as PlanEntry[])
+    .map((e) => ({ ...e, added_to_groceries: !!e.added_to_groceries }))
+    .sort((a, b) => a.day.localeCompare(b.day) || order(a.meal) - order(b.meal))
 }
 
 export async function addToPlan(entry: { day: string; meal: Meal; recipe_id?: string | null; note?: string | null }) {

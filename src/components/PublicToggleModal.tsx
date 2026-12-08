@@ -3,6 +3,7 @@ import { db } from '../lib/supabase'
 import type { CookbookDetail, CookbookLink } from '../lib/cookbooks'
 import { Modal } from './Modal'
 import { toast } from './Toast'
+import { errorMessage } from '../lib/errors'
 
 async function countComments(cookbookId: string): Promise<number> {
   const { count, error } = await db.from('comments').select('id', { count: 'exact', head: true }).eq('cookbook_id', cookbookId)
@@ -71,7 +72,7 @@ export function PublicToggleModal({ detail, userId, onClose, onDone }: {
       await onDone()
       onClose()
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
       setWorking(false)
     }
   }

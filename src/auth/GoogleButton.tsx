@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
+import { errorMessage } from '../lib/errors'
 
 // Google Identity Services: Google's own button and One Tap. Sign-in happens
 // in place with an ID token, so Google's screen shows this app's domain
@@ -102,7 +103,7 @@ export function GoogleButton({ onError }: { onError: (message: string) => void }
 
       // One Tap: offers the signed-in Google account without a click, mostly on phones.
       googleId.prompt()
-    })().catch((e: unknown) => onError(e instanceof Error ? e.message : String(e)))
+    })().catch((e: unknown) => onError(errorMessage(e)))
 
     return () => {
       cancelled = true

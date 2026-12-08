@@ -11,6 +11,7 @@ import { Avatar } from './Avatar'
 import { SignInPrompt } from './PublicLayout'
 import { ReportButton } from './ReportButton'
 import { toast } from './Toast'
+import { errorMessage } from '../lib/errors'
 
 // Which discussions you can see for this recipe: each cookbook of yours that
 // holds it, any public cookbook you came from, and the public thread.
@@ -96,7 +97,7 @@ function ThreadView({ recipe, thread }: { recipe: Recipe; thread: Thread }) {
       setComments(res.comments)
       setAuthors(res.authors)
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     }
   }, [recipe.id, thread.cookbookId])
 
@@ -117,7 +118,7 @@ function ThreadView({ recipe, thread }: { recipe: Recipe; thread: Thread }) {
       setBody('')
       await load()
     } catch (err) {
-      toast(err instanceof Error ? err.message : String(err), 'error')
+      toast(errorMessage(err), 'error')
     } finally {
       setPosting(false)
     }
@@ -131,7 +132,7 @@ function ThreadView({ recipe, thread }: { recipe: Recipe; thread: Thread }) {
       setEditingId(null)
       await load()
     } catch (err) {
-      toast(err instanceof Error ? err.message : String(err), 'error')
+      toast(errorMessage(err), 'error')
     }
   }
 
@@ -141,7 +142,7 @@ function ThreadView({ recipe, thread }: { recipe: Recipe; thread: Thread }) {
       await deleteComment(c.id)
       await load()
     } catch (err) {
-      toast(err instanceof Error ? err.message : String(err), 'error')
+      toast(errorMessage(err), 'error')
     }
   }
 

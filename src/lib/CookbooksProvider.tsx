@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { listMyCookbooks, type CookbookSummary } from './cookbooks'
+import { errorMessage } from './errors'
 
 // The signed-in user's cookbooks, shared by the sidebar and pages that change them.
 type State = {
@@ -26,7 +27,7 @@ export function CookbooksProvider({ children }: { children: ReactNode }) {
       setCookbooks(await listMyCookbooks(userId))
       setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
     }
   }, [userId])
 

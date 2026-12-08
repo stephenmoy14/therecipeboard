@@ -10,6 +10,7 @@ import { Modal } from './Modal'
 import { ReportButton } from './ReportButton'
 import { toast } from './Toast'
 import { Icon } from './Icon'
+import { errorMessage } from '../lib/errors'
 
 // "I made this": photos from anyone who can see the recipe, shown apart from
 // the owner's gallery. Uploader or recipe owner can delete.
@@ -50,7 +51,7 @@ export function MadeThis({ recipe, onChanged }: { recipe: RecipeWithPhotos; onCh
       toast('Thanks for sharing how it turned out!')
       onChanged()
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     } finally {
       setUploading(false)
       if (input.current) input.current.value = ''
@@ -66,7 +67,7 @@ export function MadeThis({ recipe, onChanged }: { recipe: RecipeWithPhotos; onCh
       setViewing(null)
       onChanged()
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     }
   }
 

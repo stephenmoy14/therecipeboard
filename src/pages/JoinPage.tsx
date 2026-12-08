@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { SignInPage } from '../auth/SignInPage'
 import { ROLE_LABEL } from '../lib/cookbooks'
 import { ROLE_HELP, isMember, previewInvite, redeemInvite, type InvitePreview } from '../lib/sharing'
+import { errorMessage } from '../lib/errors'
 
 // /join/:code — reachable signed out. Shows what the invite is for, asks the
 // person to sign in if needed, then joins on an explicit click.
@@ -35,7 +36,7 @@ export function JoinPage() {
       const cookbookId = await redeemInvite(code)
       navigate(`/cookbooks/${cookbookId}`, { replace: true })
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
       setJoining(false)
     }
   }

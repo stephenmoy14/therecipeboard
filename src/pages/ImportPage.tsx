@@ -4,6 +4,7 @@ import { drivePickerConfigured, pickGoogleDocText } from '../lib/drivePicker'
 import { importFromUrl, scanImages, tidyText, type ScanKind } from '../lib/importApi'
 import { parseRecipeText, type RecipeDraft } from '../lib/importText'
 import { Icon, type IconName } from '../components/Icon'
+import { errorMessage } from '../lib/errors'
 
 type Tab = 'link' | 'paste' | 'scan'
 
@@ -42,7 +43,7 @@ export function ImportPage() {
     try {
       openEditor(await work())
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
       setBusy(null)
     }
   }
@@ -83,7 +84,7 @@ export function ImportPage() {
                   const picked = await pickGoogleDocText()
                   if (picked) setText(picked.text.trim())
                 } catch (e) {
-                  const msg = e instanceof Error ? e.message : String(e)
+                  const msg = errorMessage(e)
                   if (msg !== 'Cancelled.') setError(msg)
                 } finally {
                   setBusy(null)

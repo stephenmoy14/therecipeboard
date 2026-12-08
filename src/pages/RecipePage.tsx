@@ -20,6 +20,7 @@ import { displayIngredient, displayStep, loadUnitSystem, saveUnitSystem, type Un
 import { deleteRecipe, formatMinutes, getProfileCards, getRecipe, ownerPhotos, totalMinutes } from '../lib/recipes'
 import type { ProfileCard, RecipeWithPhotos } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
+import { errorMessage } from '../lib/errors'
 
 const MULTIPLIERS = [0.5, 1, 2, 3]
 
@@ -88,7 +89,7 @@ export function RecipePage() {
       await deleteRecipe(recipe)
       navigate('/')
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
     }
   }
 
@@ -186,7 +187,7 @@ export function RecipePage() {
                   toast('Made private')
                   navigate('/admin')
                 } catch (e) {
-                  toast(e instanceof Error ? e.message : String(e), 'error')
+                  toast(errorMessage(e), 'error')
                 }
               }}>Make private (admin)</MenuItem>
             )}

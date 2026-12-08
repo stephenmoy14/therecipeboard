@@ -9,6 +9,7 @@ import type { Recipe } from '../lib/types'
 import { IconButton } from './Menu'
 import { Modal } from './Modal'
 import { toast } from './Toast'
+import { errorMessage } from '../lib/errors'
 
 export function AddToCookbookButton({ recipe }: { recipe: Recipe }) {
   const { user } = useAuth()
@@ -42,7 +43,7 @@ export function AddToCookbookButton({ recipe }: { recipe: Recipe }) {
       setInCookbooks(await cookbookIdsForRecipe(recipe.id))
       refresh()
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     } finally {
       setBusy(null)
     }

@@ -8,6 +8,7 @@ import {
 } from '../lib/groceries'
 import { addDays, listPlan, markAddedToGroceries, startOfWeek, toISODate } from '../lib/mealplan'
 import { getRecipe } from '../lib/recipes'
+import { errorMessage } from '../lib/errors'
 
 // Your grocery list, grouped by store aisle. Ticked items drop to the bottom
 // of their aisle until you clear them.
@@ -20,7 +21,7 @@ export function GroceriesPage() {
     try {
       setItems(await listGroceries())
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
       setItems([])
     }
   }, [])
@@ -38,7 +39,7 @@ export function GroceriesPage() {
       await addGroceries([{ text, aisle: aisleFor(text), recipe_id: null }])
       await load()
     } catch (err) {
-      toast(err instanceof Error ? err.message : String(err), 'error')
+      toast(errorMessage(err), 'error')
     }
   }
 
@@ -47,7 +48,7 @@ export function GroceriesPage() {
     try {
       await setChecked(item.id, !item.checked)
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
       await load()
     }
   }
@@ -83,7 +84,7 @@ export function GroceriesPage() {
       toast(`Added ${drafts.length} items from ${meals}${skipped ? ` (${skipped} already on your list)` : ''}`)
       await load()
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     } finally {
       setBusy(false)
     }
@@ -97,7 +98,7 @@ export function GroceriesPage() {
       await removeGroceries(ids)
       await load()
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     }
   }
 
@@ -106,7 +107,7 @@ export function GroceriesPage() {
       await removeGroceries([item.id])
       setItems((cur) => cur?.filter((i) => i.id !== item.id) ?? cur)
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     }
   }
 

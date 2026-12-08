@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { createCookbook } from '../lib/cookbooks'
 import { useCookbooks } from '../lib/CookbooksProvider'
+import { errorMessage } from '../lib/errors'
 
 export function NewCookbookPage() {
   const { user } = useAuth()
@@ -23,7 +24,7 @@ export function NewCookbookPage() {
       await refresh()
       navigate(`/cookbooks/${id}`)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
       setSaving(false)
     }
   }

@@ -8,6 +8,7 @@ import {
   MEAL_LABEL, addDays, downloadIcs, fromISODate, googleCalendarUrl, listPlan, removeFromPlan, startOfWeek, toISODate,
   type PlanEntry,
 } from '../lib/mealplan'
+import { errorMessage } from '../lib/errors'
 
 export function MealPlanPage() {
   const [params, setParams] = useSearchParams()
@@ -24,7 +25,7 @@ export function MealPlanPage() {
       const start = fromISODate(weekKey)
       setEntries(await listPlan(weekKey, toISODate(addDays(start, 6))))
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     }
   }, [weekKey])
 
@@ -44,7 +45,7 @@ export function MealPlanPage() {
       await removeFromPlan(e.id)
       await load()
     } catch (err) {
-      toast(err instanceof Error ? err.message : String(err), 'error')
+      toast(errorMessage(err), 'error')
     }
   }
 

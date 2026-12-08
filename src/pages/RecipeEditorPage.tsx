@@ -17,6 +17,7 @@ import { toast } from '../components/Toast'
 import type { RecipePhoto } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
 import { Icon } from '../components/Icon'
+import { errorMessage } from '../lib/errors'
 
 const atLeastOne = (rows: Row[]): Row[] => (rows.length ? rows : [newRow()])
 
@@ -202,12 +203,12 @@ export function RecipeEditorPage() {
           return
         } catch (addError) {
           // The recipe is saved either way; say why it wasn't added.
-          toast(`Saved, but not added to the cookbook: ${addError instanceof Error ? addError.message : String(addError)}`, 'error')
+          toast(`Saved, but not added to the cookbook: ${errorMessage(addError)}`, 'error')
         }
       }
       navigate(`/recipes/${recipeId}`)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
       setSaving(false)
       setProgress(null)
     }

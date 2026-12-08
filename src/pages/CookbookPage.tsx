@@ -21,6 +21,7 @@ import { useCookbooks } from '../lib/CookbooksProvider'
 import { getProfileCards } from '../lib/recipes'
 import type { ProfileCard } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
+import { errorMessage } from '../lib/errors'
 
 export function CookbookPage() {
   const { id } = useParams()
@@ -49,7 +50,7 @@ export function CookbookPage() {
         if (ownerIds.length) setOwners(await getProfileCards(ownerIds))
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
     }
   }, [id, user])
 
@@ -96,7 +97,7 @@ export function CookbookPage() {
       await reorderSections(next)
       await load()
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     }
   }
 
@@ -106,7 +107,7 @@ export function CookbookPage() {
       await deleteSection(section.id)
       await load()
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     }
   }
 
@@ -115,7 +116,7 @@ export function CookbookPage() {
       await moveLinkToSection(link.id, sectionId)
       await load()
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     }
   }
 
@@ -161,7 +162,7 @@ export function CookbookPage() {
       toast(link.recipes ? `Removed "${link.recipes.title}"` : 'Removed')
       await Promise.all([load(), refreshSidebar()])
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     }
   }
 
@@ -172,7 +173,7 @@ export function CookbookPage() {
       await refreshSidebar()
       navigate('/cookbooks')
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
     }
   }
 
@@ -246,7 +247,7 @@ export function CookbookPage() {
                   toast('Made private')
                   await load()
                 } catch (e) {
-                  toast(e instanceof Error ? e.message : String(e), 'error')
+                  toast(errorMessage(e), 'error')
                 }
               }}>Make private (admin)</MenuItem>
             )}
@@ -383,7 +384,7 @@ function EditCookbookModal({ name: initialName, description: initialDescription,
       await onSave(name.trim(), description.trim())
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(errorMessage(err))
       setSaving(false)
     }
   }
@@ -425,7 +426,7 @@ function SectionNameModal({ section, onClose, onSave }: {
       await onSave(name.trim())
       onClose()
     } catch (err) {
-      toast(err instanceof Error ? err.message : String(err), 'error')
+      toast(errorMessage(err), 'error')
       setSaving(false)
     }
   }

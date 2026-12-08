@@ -6,6 +6,7 @@ import type { Ingredient, Step } from '../lib/ingredients'
 import { getRecipe } from '../lib/recipes'
 import { db } from '../lib/supabase'
 import type { RecipeWithPhotos } from '../lib/types'
+import { errorMessage } from '../lib/errors'
 
 type Version = {
   id: string
@@ -80,7 +81,7 @@ export function RecipeHistoryPage() {
       toast('Version restored')
       navigate(`/recipes/${id}`)
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), 'error')
+      toast(errorMessage(e), 'error')
       setRestoring(false)
     }
   }
