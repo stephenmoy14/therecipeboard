@@ -74,7 +74,7 @@ export function AdminPage() {
       </div>
 
       {!rows && <p className="muted">Loading…</p>}
-      {rows?.length === 0 && <p className="muted">{status === 'open' ? 'Nothing to review. 🎉' : 'None.'}</p>}
+      {rows?.length === 0 && <p className="muted">{status === 'open' ? 'Nothing to review.' : 'None.'}</p>}
 
       <ul className="report-list">
         {grouped.map((r) => {

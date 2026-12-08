@@ -9,6 +9,7 @@ import {
 import { Avatar } from './Avatar'
 import { Modal } from './Modal'
 import { toast } from './Toast'
+import { Icon } from './Icon'
 
 const INVITE_ROLES: InviteRole[] = ['viewer', 'contributor', 'co_owner']
 const EXPIRY = [
@@ -217,7 +218,7 @@ export function MembersModal({ detail, onClose, onChanged }: {
                     onClick={() => {
                       if (!confirm(`Remove ${m.card?.display_name ?? 'this member'} from ${cookbook.name}?`)) return
                       run(m.user_id, () => removeMember(cookbook.id, m.user_id), 'Member removed')
-                    }}>✕</button>
+                    }}><Icon name="x" size={14} /></button>
                 )}
               </li>
             )

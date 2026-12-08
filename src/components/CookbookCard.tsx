@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ROLE_LABEL, type Cookbook, type Role } from '../lib/cookbooks'
+import { Icon } from './Icon'
 
 type CardCookbook = Cookbook & { recipe_count: number; role?: Role }
 
@@ -7,7 +8,7 @@ export function CookbookCard({ cookbook, coverUrl, byline }: { cookbook: CardCoo
   return (
     <Link to={`/cookbooks/${cookbook.id}`} className="card cookbook-card">
       <div className="card-photo">
-        {coverUrl ? <img src={coverUrl} alt="" loading="lazy" /> : <span className="card-photo-empty" aria-hidden="true">📖</span>}
+        {coverUrl ? <img src={coverUrl} alt="" loading="lazy" /> : <span className="card-photo-empty" aria-hidden="true"><Icon name="book" size={34} /></span>}
         {cookbook.is_public && <span className="badge badge-on-photo">Public</span>}
       </div>
       <div className="card-body">

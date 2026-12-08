@@ -3,9 +3,13 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { findDurations, formatClock } from '../lib/durations'
 import { displayIngredient, displayStep, loadUnitSystem } from '../lib/units'
 import { getRecipe } from '../lib/recipes'
+import { Icon } from '../components/Icon'
 import type { RecipeWithPhotos } from '../lib/types'
 
-type Timer = { id: number; label: string; endsAt: number; done: boolean }
+// A running timer ends at endsAt; a paused one keeps the time left in pausedLeft.
+type Timer = { id: number; label: string; total: number; endsAt: number; pausedLeft: number | null; done: boolean }
+
+const timeLeft = (t: Timer, now: number) => (t.pausedLeft ?? Math.max(0, t.endsAt - now)) / 1000
 
 // Keep the screen on while cooking (where the browser supports it).
 function useWakeLock() {
@@ -63,6 +67,7 @@ export function CookModePage() {
   const [showIngredients, setShowIngredients] = useState(false)
   const [checked, setChecked] = useState<Set<number>>(new Set())
   const [timers, setTimers] = useState<Timer[]>([])
+  const [mainTimer, setMainTimer] = useState<number | null>(null)
   const [units] = useState(loadUnitSystem) // same choice as on the recipe page
   const [now, setNow] = useState(Date.now())
   const wakeLock = useWakeLock()
@@ -86,14 +91,14 @@ export function CookModePage() {
 
   // Tick while timers run; ring when one finishes.
   useEffect(() => {
-    if (!timers.some((t) => !t.done)) return
+    if (!timers.some((t) => !t.done && t.pausedLeft === null)) return
     const tick = window.setInterval(() => {
       const t = Date.now()
       setNow(t)
       setTimers((list) => {
         let rang = false
         const next = list.map((timer) => {
-          if (!timer.done && timer.endsAt <= t) {
+          if (!timer.done && timer.pausedLeft === null && timer.endsAt <= t) {
             rang = true
             return { ...timer, done: true }
           }
@@ -120,13 +125,40 @@ export function CookModePage() {
   const durations = current ? findDurations(current.text) : []
 
   function startTimer(label: string, seconds: number) {
-    setNow(Date.now())
-    setTimers((list) => [...list, { id: Date.now(), label, endsAt: Date.now() + seconds * 1000, done: false }])
+    const id = Date.now()
+    setNow(id)
+    setTimers((list) => [...list, { id, label, total: seconds * 1000, endsAt: id + seconds * 1000, pausedLeft: null, done: false }])
+    setMainTimer(id)
   }
+  const updateTimer = (id: number, f: (t: Timer) => Timer) => setTimers((list) => list.map((t) => (t.id === id ? f(t) : t)))
+  function stopTimer(id: number) {
+    setTimers((list) => list.filter((t) => t.id !== id))
+    if (mainTimer === id) setMainTimer(null)
+  }
+  function addMinute(t: Timer) {
+    const t0 = Date.now()
+    setNow(t0)
+    updateTimer(t.id, (x) => x.pausedLeft !== null
+      ? { ...x, pausedLeft: x.pausedLeft + 60_000, total: x.total + 60_000 }
+      : { ...x, endsAt: Math.max(x.endsAt, t0) + 60_000, total: x.total + 60_000, done: false })
+  }
+  function togglePause(t: Timer) {
+    const t0 = Date.now()
+    setNow(t0)
+    updateTimer(t.id, (x) => x.pausedLeft !== null
+      ? { ...x, endsAt: t0 + x.pausedLeft, pausedLeft: null }
+      : { ...x, pausedLeft: Math.max(0, x.endsAt - t0) })
+  }
+
+  // The big timer: the one you picked, else one that's ringing, else the one ending soonest.
+  const shown = timers.find((t) => t.id === mainTimer)
+    ?? timers.find((t) => t.done)
+    ?? [...timers].sort((a, b) => timeLeft(a, now) - timeLeft(b, now))[0]
+  const others = timers.filter((t) => t !== shown)
 
   return (
     <div
-      className="cook"
+      className={`cook ${shown ? 'has-timer' : ''}`}
       onTouchStart={(e) => { touchStart.current = e.touches[0].clientX }}
       onTouchEnd={(e) => {
         if (touchStart.current == null) return
@@ -136,23 +168,15 @@ export function CookModePage() {
       }}
     >
       <header className="cook-top">
-        <Link to={`/recipes/${recipe.id}`} className="btn btn-small">✕ Exit</Link>
+        <Link to={`/recipes/${recipe.id}`} className="btn btn-compact" aria-label="Exit cook mode" title="Exit cook mode">
+          <Icon name="x" /><span className="btn-label">Exit</span>
+        </Link>
         <span className="cook-title">{recipe.title}</span>
-        <button className="btn btn-small" onClick={() => setShowIngredients((v) => !v)}>
-          {showIngredients ? 'Steps' : 'Ingredients'}
+        <button className={`btn btn-compact ${showIngredients ? 'active' : ''}`} onClick={() => setShowIngredients((v) => !v)}
+          aria-label={showIngredients ? 'Show steps' : 'Show ingredients'} title={showIngredients ? 'Steps' : 'Ingredients'}>
+          <Icon name={showIngredients ? 'steps' : 'list'} /><span className="btn-label">{showIngredients ? 'Steps' : 'Ingredients'}</span>
         </button>
       </header>
-
-      {timers.length > 0 && (
-        <div className="cook-timers">
-          {timers.map((t) => (
-            <span key={t.id} className={`cook-timer ${t.done ? 'done' : ''}`}>
-              {t.done ? `⏰ ${t.label} done` : `⏱ ${formatClock((t.endsAt - now) / 1000)}`}
-              <button aria-label="Dismiss timer" onClick={() => setTimers((l) => l.filter((x) => x.id !== t.id))}>✕</button>
-            </span>
-          ))}
-        </div>
-      )}
 
       {showIngredients ? (
         <ul className="cook-ingredients">
@@ -179,25 +203,65 @@ export function CookModePage() {
           {durations.length > 0 && (
             <div className="row wrap">
               {durations.map((d, i) => (
-                <button key={i} className="btn" onClick={() => startTimer(d.label, d.seconds)}>⏱ Start {d.label} timer</button>
+                <button key={i} className="btn cook-start-timer" onClick={() => startTimer(d.label, d.seconds)}>
+                  <Icon name="timer" /><span>Start {d.label} timer</span>
+                </button>
               ))}
             </div>
           )}
         </main>
       )}
 
+      {shown && (
+        <section className={`cook-timer-panel ${shown.done ? 'done' : ''} ${shown.pausedLeft !== null ? 'paused' : ''}`} aria-live="polite">
+          {others.length > 0 && (
+            <div className="cook-other-timers">
+              {others.map((t) => (
+                <button key={t.id} className={`cook-timer-pill ${t.done ? 'done' : ''}`} onClick={() => setMainTimer(t.id)}>
+                  <Icon name="timer" size={14} />{t.done ? `${t.label} done` : formatClock(timeLeft(t, now))}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="cook-timer-label">{shown.done ? `${shown.label} timer is done` : `${shown.label} timer${shown.pausedLeft !== null ? ' · paused' : ''}`}</p>
+          <p className="cook-timer-clock">{shown.done ? "Time's up" : formatClock(timeLeft(shown, now))}</p>
+          {!shown.done && (
+            <div className="cook-timer-bar"><span style={{ width: `${Math.min(100, (1 - timeLeft(shown, now) * 1000 / shown.total) * 100)}%` }} /></div>
+          )}
+          <div className="cook-timer-actions">
+            {shown.done ? (
+              <button className="btn cook-timer-stop" onClick={() => stopTimer(shown.id)}><Icon name="check" /><span>Stop</span></button>
+            ) : (
+              <>
+                <button className="btn" onClick={() => addMinute(shown)}><Icon name="plus" /><span>1 min</span></button>
+                <button className="btn" onClick={() => togglePause(shown)}>
+                  <Icon name={shown.pausedLeft !== null ? 'play' : 'pause'} /><span>{shown.pausedLeft !== null ? 'Resume' : 'Pause'}</span>
+                </button>
+                <button className="btn" onClick={() => stopTimer(shown.id)}><Icon name="x" /><span>Cancel</span></button>
+              </>
+            )}
+          </div>
+        </section>
+      )}
+
       {!showIngredients && total > 0 && (
         <footer className="cook-nav">
-          <button className="btn" onClick={() => go(-1)} disabled={step === 0}>← Back</button>
+          <button className="btn btn-compact cook-nav-btn" onClick={() => go(-1)} disabled={step === 0} aria-label="Previous step" title="Previous step">
+            <Icon name="back" size={22} /><span className="btn-label">Back</span>
+          </button>
           <div className="cook-dots" aria-hidden="true">
             {recipe.steps.map((_, i) => <span key={i} className={i === step ? 'on' : ''} />)}
           </div>
           {step < total - 1
-            ? <button className="btn btn-primary" onClick={() => go(1)}>Next →</button>
-            : <Link to={`/recipes/${recipe.id}`} className="btn btn-primary">Done 🎉</Link>}
+            ? <button className="btn btn-primary btn-compact cook-nav-btn" onClick={() => go(1)} aria-label="Next step" title="Next step">
+                <span className="btn-label">Next</span><Icon name="next" size={22} />
+              </button>
+            : <Link to={`/recipes/${recipe.id}`} className="btn btn-primary btn-compact cook-nav-btn" aria-label="Done" title="Done">
+                <Icon name="check" size={22} /><span className="btn-label">Done</span>
+              </Link>}
         </footer>
       )}
-      {!wakeLock && <p className="cook-hint muted">Tip: your screen may turn off. Tap it now and then, or change your display settings.</p>}
+      {!wakeLock && !shown && <p className="cook-hint muted">Tip: your screen may turn off. Tap it now and then, or change your display settings.</p>}
     </div>
   )
 }

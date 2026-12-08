@@ -124,6 +124,62 @@ const PATHS = {
   up: <path d="M18 15l-6-6-6 6" />,
   down: <path d="M6 9l6 6 6-6" />,
   shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />,
+  back: <path d="M15 18l-6-6 6-6" />,
+  next: <path d="M9 18l6-6-6-6" />,
+  check: <path d="M20 6 9 17l-5-5" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  // A checklist: what you need for the recipe.
+  list: (
+    <>
+      <path d="M10 6h10M10 12h10M10 18h10" />
+      <path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11" />
+      <circle cx="5" cy="18" r="1" />
+    </>
+  ),
+  // The steps, numbered.
+  steps: (
+    <>
+      <path d="M10 6h10M10 12h10M10 18h10" />
+      <path d="M4 4.5 5.5 4v4M4 8h3M3.8 11.2a1.5 1.5 0 0 1 2.7.9c0 .9-2.5 2-2.5 2.9h2.7" />
+    </>
+  ),
+  timer: (
+    <>
+      <circle cx="12" cy="14" r="8" />
+      <path d="M12 10v4l2.5 2M10 2h4M12 2v4M19 6l1.5-1.5" />
+    </>
+  ),
+  pause: <path d="M9 5v14M15 5v14" />,
+  play: <path d="M7 4.5v15l12-7.5Z" />,
+  cart: (
+    <>
+      <path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2" />
+      <circle cx="9.5" cy="20" r="1.2" />
+      <circle cx="17" cy="20" r="1.2" />
+    </>
+  ),
+  download: <path d="M12 3v12M7 10l5 5 5-5M4 21h16" />,
+  image: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="M21 16l-5-5-9 9" />
+    </>
+  ),
+  sparkle: <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z" />,
+  // Fork and knife: an empty plate where a recipe photo would go.
+  utensils: (
+    <>
+      <path d="M7 2v20M4 2v6a3 3 0 0 0 6 0V2" />
+      <path d="M18 22V2c-2.5 1.5-4 4.5-4 8 0 2 1.2 3 4 3" />
+    </>
+  ),
+  ban: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M5.6 5.6l12.8 12.8" />
+    </>
+  ),
 } as const
 
 export type IconName = keyof typeof PATHS

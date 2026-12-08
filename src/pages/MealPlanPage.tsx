@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AddToPlanModal } from '../components/AddToPlan'
 import { toast } from '../components/Toast'
+import { Icon } from '../components/Icon'
+import { IconButton } from '../components/Menu'
 import {
   MEAL_LABEL, addDays, downloadIcs, fromISODate, googleCalendarUrl, listPlan, removeFromPlan, startOfWeek, toISODate,
   type PlanEntry,
@@ -55,20 +57,22 @@ export function MealPlanPage() {
           <h1>Meal Plan</h1>
           <p className="muted page-sub">{range}</p>
         </div>
-        <div className="row wrap">
-          <button className="btn btn-small" onClick={() => goWeek(-1)} aria-label="Previous week">←</button>
-          <button className="btn btn-small" onClick={() => setParams({}, { replace: true })}>This week</button>
-          <button className="btn btn-small" onClick={() => goWeek(1)} aria-label="Next week">→</button>
+        <div className="header-actions">
+          <div className="week-nav">
+            <button className="btn btn-icon" onClick={() => goWeek(-1)} aria-label="Previous week" title="Previous week"><Icon name="back" /></button>
+            <button className="btn" onClick={() => setParams({}, { replace: true })}>This week</button>
+            <button className="btn btn-icon" onClick={() => goWeek(1)} aria-label="Next week" title="Next week"><Icon name="next" /></button>
+          </div>
           {!!entries?.length && (
-            <Link to="/groceries" className="btn btn-small" title="Open the grocery list to add this week's meals">
-              Grocery list
+            <Link to="/groceries" className="btn btn-compact" title="Grocery list" aria-label="Grocery list">
+              <Icon name="cart" /><span className="btn-label">Grocery list</span>
             </Link>
           )}
           {!!entries?.length && (
-            <button className="btn btn-small" onClick={() => downloadIcs(entries, `meal-plan-${weekKey}.ics`)}
-              title="A calendar file for Google Calendar, Apple Calendar or Outlook">
-              📅 Download week
-            </button>
+            <IconButton icon="download" compact onClick={() => downloadIcs(entries, `meal-plan-${weekKey}.ics`)}
+              title="Download this week for Google Calendar, Apple Calendar or Outlook">
+              Download week
+            </IconButton>
           )}
         </div>
       </div>
@@ -91,10 +95,10 @@ export function MealPlanPage() {
                       ? <Link to={`/recipes/${e.recipes.id}`} className="plan-title">{e.recipes.title}</Link>
                       : <span className="plan-title">{e.recipe_id ? 'Recipe no longer available' : e.note}</span>}
                     {e.recipes && e.note && <span className="muted hint">{e.note}</span>}
-                    {e.recipes && e.added_to_groceries && <span className="plan-on-list">On grocery list</span>}
+                    {e.recipes && e.added_to_groceries && <span className="plan-on-list"><Icon name="check" size={13} />On grocery list</span>}
                     <span className="plan-actions">
-                      <a href={googleCalendarUrl(e)} target="_blank" rel="noreferrer" title="Add to Google Calendar">📅</a>
-                      <button onClick={() => remove(e)} aria-label="Remove from plan">✕</button>
+                      <a href={googleCalendarUrl(e)} target="_blank" rel="noreferrer" title="Add to Google Calendar" aria-label="Add to Google Calendar"><Icon name="calendar" size={16} /></a>
+                      <button onClick={() => remove(e)} aria-label="Remove from plan" title="Remove"><Icon name="x" size={16} /></button>
                     </span>
                   </li>
                 ))}
@@ -104,7 +108,7 @@ export function MealPlanPage() {
           )
         })}
       </div>
-      <p className="muted hint">📅 opens Google Calendar with the meal filled in. “Download week” gives a file any calendar app can import.</p>
+      <p className="muted hint">The calendar button on a meal opens Google Calendar with it filled in. Download week gives a file any calendar app can import.</p>
 
       {addingDay && <AddToPlanModal day={addingDay} onClose={() => setAddingDay(null)} onAdded={load} />}
     </section>

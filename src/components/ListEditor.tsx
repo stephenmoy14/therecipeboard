@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
 import { linesToRows, newRow, type Row } from '../lib/ingredients'
+import { Icon } from './Icon'
 
 type Props = {
   rows: Row[]
@@ -110,9 +111,9 @@ export function ListEditor({ rows, onChange, itemLabel, placeholder, allowSectio
                 onChange={(e) => update(row.id, e.target.value)} />
             )}
             <div className="list-actions">
-              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up">↑</button>
-              <button type="button" onClick={() => move(i, 1)} disabled={i === rows.length - 1} aria-label="Move down">↓</button>
-              <button type="button" onClick={() => remove(i)} aria-label={isSection ? 'Remove section' : `Remove ${itemLabel}`}>✕</button>
+              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up"><Icon name="up" size={16} /></button>
+              <button type="button" onClick={() => move(i, 1)} disabled={i === rows.length - 1} aria-label="Move down"><Icon name="down" size={16} /></button>
+              <button type="button" onClick={() => remove(i)} aria-label={isSection ? 'Remove section' : `Remove ${itemLabel}`}><Icon name="x" size={16} /></button>
             </div>
           </div>
         )

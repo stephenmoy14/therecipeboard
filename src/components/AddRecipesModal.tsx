@@ -8,6 +8,7 @@ import type { RecipeWithPhotos } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
 import { coverThumbPath } from './RecipeCard'
 import { Modal } from './Modal'
+import { Icon } from './Icon'
 
 // Pick recipes to add to a cookbook. Recipes you can't add (someone else's
 // private recipe) are listed but disabled, with the reason.
@@ -80,9 +81,9 @@ export function AddRecipesModal({ cookbook, existing, onClose, onAdded, sections
       <div className="add-new">
         <strong>A new recipe</strong>
         <div className="row wrap">
-          <Link to={`/recipes/new?${target}`} className="btn btn-primary btn-small">✏️ Write a new recipe</Link>
-          <Link to={`/recipes/import?tab=scan&${target}`} className="btn btn-small">📷 From photo or screenshot</Link>
-          <Link to={`/recipes/import?tab=link&${target}`} className="btn btn-small">🔗 From a link or text</Link>
+          <Link to={`/recipes/new?${target}`} className="btn btn-primary btn-small"><Icon name="edit" /><span>Write a new recipe</span></Link>
+          <Link to={`/recipes/import?tab=scan&${target}`} className="btn btn-small"><Icon name="camera" /><span>From photo or screenshot</span></Link>
+          <Link to={`/recipes/import?tab=link&${target}`} className="btn btn-small"><Icon name="link" /><span>From a link or text</span></Link>
         </div>
         <span className="hint">It's added to this cookbook when you save it.</span>
       </div>

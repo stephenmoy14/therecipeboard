@@ -16,6 +16,7 @@ import { db } from '../lib/supabase'
 import { toast } from '../components/Toast'
 import type { RecipePhoto } from '../lib/types'
 import { useSignedUrls } from '../lib/useSignedUrls'
+import { Icon } from '../components/Icon'
 
 const atLeastOne = (rows: Row[]): Row[] => (rows.length ? rows : [newRow()])
 
@@ -292,7 +293,7 @@ export function RecipeEditorPage() {
                   )}
                   <div className="photo-tile-actions">
                     <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move left">←</button>
-                    <button type="button" onClick={() => removeAt(i)} aria-label="Remove photo">✕</button>
+                    <button type="button" onClick={() => removeAt(i)} aria-label="Remove photo"><Icon name="x" size={14} /></button>
                     <button type="button" onClick={() => move(i, 1)} disabled={i === gallery.length - 1} aria-label="Move right">→</button>
                   </div>
                 </div>

@@ -126,7 +126,7 @@ export function CookbookPage() {
     if (!r) {
       return (
         <div key={link.id} className="card card-gone">
-          <div className="card-photo"><span className="card-photo-empty" aria-hidden="true">🚫</span></div>
+          <div className="card-photo"><span className="card-photo-empty" aria-hidden="true"><Icon name="ban" size={34} /></span></div>
           <div className="card-body">
             <h3>No longer available</h3>
             <p className="muted card-byline">The owner deleted it or made it private.</p>

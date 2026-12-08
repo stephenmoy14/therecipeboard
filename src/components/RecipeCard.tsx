@@ -3,6 +3,7 @@ import { formatMinutes, ownerPhotos, totalMinutes } from '../lib/recipes'
 import type { RecipeWithPhotos } from '../lib/types'
 import { DIET_LABEL, DIET_SHORT } from '../lib/diet'
 import type { DragEvent } from 'react'
+import { Icon } from './Icon'
 
 export const RECIPE_DRAG_TYPE = 'application/x-recipe'
 export type DraggedRecipe = { id: string; title: string; owner_id: string; visibility: string }
@@ -32,14 +33,14 @@ export function RecipeCard({ recipe, photoUrl, byline, fromCookbook, likes, hide
       }}
     >
       <div className="card-photo">
-        {photoUrl ? <img src={photoUrl} alt="" loading="lazy" /> : <span className="card-photo-empty" aria-hidden="true">🍽</span>}
+        {photoUrl ? <img src={photoUrl} alt="" loading="lazy" /> : <span className="card-photo-empty" aria-hidden="true"><Icon name="utensils" size={34} /></span>}
         {recipe.visibility === 'public' && !hidePublicBadge && <span className="badge badge-on-photo">Public</span>}
       </div>
       <div className="card-body">
         <h3>{recipe.title}</h3>
         {byline && <p className="card-byline">by {byline}</p>}
         <div className="card-meta">
-          {!!likes && <span className="card-likes">♥ {likes}</span>}
+          {!!likes && <span className="card-likes"><Icon name="heart" size={13} /> {likes}</span>}
           {time && <span>{time}</span>}
           {(recipe.diet ?? []).map((d) => (
             <span key={d} className="diet-badge diet-badge-small" title={DIET_LABEL[d]}>{DIET_SHORT[d] ?? d}</span>

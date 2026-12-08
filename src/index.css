@@ -149,14 +149,15 @@ a { color: inherit; text-decoration: none; }
 .card:hover { box-shadow: 0 8px 24px rgba(43, 36, 32, 0.08); transform: translateY(-2px); }
 .card-photo { position: relative; aspect-ratio: 4 / 3; background: var(--accent-soft); display: grid; place-items: center; }
 .card-photo img { width: 100%; height: 100%; object-fit: cover; }
-.card-photo-empty { font-size: 40px; opacity: 0.5; }
+.card-photo-empty { display: grid; place-items: center; color: var(--muted); opacity: 0.55; }
 .card-body { padding: 12px 14px 14px; }
 .card-body h3 { font-size: 1.1rem; margin: 0 0 6px; }
 .card-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
 
 /* Editor */
 .editor { max-width: 760px; }
-.field-row { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 12px; }
+.field-row { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 12px; }
+.field-row .field input { min-width: 0; width: 100%; }
 .field textarea { resize: vertical; line-height: 1.5; }
 .photo-strip { display: flex; flex-wrap: wrap; gap: 10px; }
 .photo-tile, .photo-add { width: 120px; height: 120px; border-radius: 10px; }
@@ -165,7 +166,7 @@ a { color: inherit; text-decoration: none; }
 .photo-tile-actions { position: absolute; inset: auto 0 0 0; display: flex; justify-content: space-between; padding: 4px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.45)); }
 .photo-tile-actions button { background: rgba(255, 255, 255, 0.92); border: 0; border-radius: 6px; width: 28px; height: 28px; cursor: pointer; font-size: 13px; }
 .photo-tile-actions button:disabled { opacity: 0.4; cursor: default; }
-.photo-add { border: 1px dashed #cbbfb1; background: var(--surface); color: var(--muted); font: 500 14px var(--sans); cursor: pointer; }
+.photo-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 8px; border: 1px dashed #cbbfb1; background: var(--surface); color: var(--muted); font: 500 14px var(--sans); cursor: pointer; }
 .photo-add:hover { border-color: var(--accent); color: var(--accent); }
 
 /* Recipe page */
@@ -281,7 +282,7 @@ a { color: inherit; text-decoration: none; }
 .share-section h3 { margin: 0; font-size: 1.05rem; }
 .invite-form { display: flex; flex-direction: column; gap: 12px; }
 .invite-form .select, .select-small { width: 100%; }
-.field-row.two { grid-template-columns: 1fr 1fr; }
+.field-row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .invite-list, .member-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .invite-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg); border-radius: 10px; }
 .invite-desc { min-width: 0; font-size: 14px; }
@@ -380,10 +381,6 @@ a.plan-title:hover { color: var(--accent); }
 .cook-empty { align-items: center; justify-content: center; gap: 16px; }
 .cook-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cook-title { font: 600 1.05rem var(--serif); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cook-timers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.cook-timer { display: inline-flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 999px; background: var(--ink); color: #fff; font: 600 15px var(--sans); font-variant-numeric: tabular-nums; }
-.cook-timer.done { background: var(--accent); animation: pulse 1s infinite; }
-.cook-timer button { border: 0; background: rgba(255, 255, 255, 0.2); color: inherit; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; }
 @keyframes pulse { 50% { opacity: 0.6; } }
 .cook-main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 24px; max-width: 760px; width: 100%; margin: 0 auto; }
 .cook-count { margin: 0; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; font-size: 13px; }
@@ -393,7 +390,6 @@ a.plan-title:hover { color: var(--accent); }
 .cook-ingredients input { width: 24px; height: 24px; margin-top: 4px; accent-color: var(--accent); flex: none; }
 .cook-ingredients label.done span { color: var(--muted); text-decoration: line-through; }
 .cook-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 760px; width: 100%; margin: 0 auto; }
-.cook-nav .btn { min-width: 110px; padding: 14px 18px; font-size: 16px; }
 .cook-dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .cook-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
 .cook-dots span.on { background: var(--accent); }
@@ -413,8 +409,8 @@ a.plan-title:hover { color: var(--accent); }
 /* Comments */
 .comments { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--line); max-width: 720px; }
 .comments h2 { font-size: 1.4rem; }
-.tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
-.tabs button { border: 0; background: none; padding: 8px 12px; font: 500 14px var(--sans); color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs { display: flex; gap: 4px; flex-wrap: nowrap; overflow-x: auto; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.tabs button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; border: 0; background: none; padding: 8px 12px; font: 500 14px var(--sans); color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
 .thread-scope { margin: 0 0 12px; }
 .comment-list { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 16px; }
@@ -435,7 +431,7 @@ a.plan-title:hover { color: var(--accent); }
 .btn-liked { color: #c2410c; border-color: #f3c7b5; background: #fff4ee; }
 .btn-saved { color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft); }
 .like-count { font-size: 14px; align-self: center; }
-.card-likes { color: #c2410c; font-weight: 500; }
+.card-likes { display: inline-flex; align-items: center; gap: 3px; color: #c2410c; font-weight: 500; }
 
 /* Profile page */
 .profile-header { display: flex; gap: 24px; align-items: center; margin-bottom: 36px; }
@@ -468,7 +464,7 @@ a.plan-title:hover { color: var(--accent); }
 @media (max-width: 860px) {
   .public-header { padding: 10px 16px; }
   .public-content { padding: 20px 16px; }
-  .field-row { grid-template-columns: 1fr 1fr; }
+  .field-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .recipe-header h1 { font-size: 1.8rem; }
   .recipe-columns { grid-template-columns: 1fr; gap: 28px; }
   .ingredients { position: static; }
@@ -607,5 +603,47 @@ a.plan-title:hover { color: var(--accent); }
 .install-app h2 { font-size: 1.2rem; margin: 0 0 2px; }
 .install-app p { margin: 0 0 12px; }
 
-.plan-on-list { font-size: 12px; color: #4f7a3a; }
-.plan-on-list::before { content: '✓ '; }
+.plan-on-list { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #4f7a3a; }
+
+/* Page headers: on phones the title gets its own line and the buttons sit in
+   one row underneath, the same on every page. */
+.week-nav { display: flex; gap: 4px; }
+.plan-actions a, .plan-actions button { display: inline-grid; place-items: center; }
+@media (max-width: 640px) {
+  .page-header { flex-direction: column; align-items: stretch; gap: 12px; }
+  .page-header h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .page-header .header-actions { flex-wrap: nowrap; align-self: stretch; }
+  .page-header .header-actions > .btn-primary { flex: 1; justify-content: center; }
+  .page-header .week-nav { margin-right: auto; }
+}
+
+/* Cook mode: icon buttons on phones, and a big timer panel. */
+.cook-top .btn.active { border-color: var(--accent); color: var(--accent); }
+.cook-nav-btn { min-width: 120px; padding: 14px 18px; font-size: 16px; justify-content: center; }
+.cook-start-timer { padding: 12px 16px; font-size: 16px; }
+.cook.has-timer .cook-step { font-size: clamp(1.25rem, 3.6vw, 2rem); }
+.cook-timer-panel { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 12px auto; padding: 18px 16px 16px; width: 100%; max-width: 760px;
+  min-height: 42vh; justify-content: center; border-radius: 20px; background: var(--ink); color: #fff; text-align: center; }
+.cook-timer-panel.done { background: var(--accent); animation: pulse 1s infinite; }
+.cook-timer-label { margin: 0; font: 600 15px var(--sans); opacity: 0.85; }
+.cook-timer-clock { margin: 0; font: 700 clamp(4.5rem, 24vw, 9rem)/1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.cook-timer-panel.done .cook-timer-clock { font-size: clamp(3rem, 15vw, 6rem); }
+.cook-timer-panel.paused .cook-timer-clock { opacity: 0.55; }
+.cook-timer-bar { width: min(100%, 420px); height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.cook-timer-bar span { display: block; height: 100%; background: var(--accent); transition: width 0.5s linear; }
+.cook-timer-actions { display: flex; gap: 8px; margin-top: 6px; }
+.cook-timer-actions .btn { background: rgba(255, 255, 255, 0.12); border-color: transparent; color: #fff; padding: 12px 16px; font-size: 16px; }
+.cook-timer-actions .btn:hover { background: rgba(255, 255, 255, 0.22); }
+.cook-timer-actions .cook-timer-stop { background: #fff; color: var(--accent); padding: 14px 40px; font-size: 18px; font-weight: 600; }
+.cook-other-timers { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.cook-timer-pill { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255, 255, 255, 0.14);
+  color: #fff; font: 600 14px var(--sans); font-variant-numeric: tabular-nums; cursor: pointer; }
+.cook-timer-pill.done { background: var(--accent); }
+@media (max-width: 640px) {
+  .cook-nav-btn { min-width: 64px; width: 64px; height: 64px; padding: 0; border-radius: 50%; }
+  .cook-top .btn-compact { width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .cook-timer-actions .btn span { display: none; }
+  .cook-timer-actions .btn { width: 56px; height: 56px; padding: 0; justify-content: center; border-radius: 50%; }
+  .cook-timer-actions .cook-timer-stop { width: auto; border-radius: 999px; padding: 0 40px; }
+  .cook-timer-actions .cook-timer-stop span { display: inline; }
+}

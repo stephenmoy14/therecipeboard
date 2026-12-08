@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { drivePickerConfigured, pickGoogleDocText } from '../lib/drivePicker'
 import { importFromUrl, scanImages, tidyText, type ScanKind } from '../lib/importApi'
 import { parseRecipeText, type RecipeDraft } from '../lib/importText'
+import { Icon, type IconName } from '../components/Icon'
 
 type Tab = 'link' | 'paste' | 'scan'
 
@@ -53,9 +54,9 @@ export function ImportPage() {
       <p className="muted">Whichever way you choose, you'll see it in the editor to check before saving.</p>
 
       <div className="tabs" role="tablist">
-        {([['link', 'From a website'], ['paste', 'Paste or Google Doc'], ['scan', 'Photo or screenshot']] as [Tab, string][]).map(([key, label]) => (
+        {([['link', 'Website', 'link'], ['paste', 'Paste or Doc', 'file'], ['scan', 'Photo', 'camera']] as [Tab, string, IconName][]).map(([key, label, icon]) => (
           <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? 'active' : ''}
-            onClick={() => { setTab(key); setError(null) }}>{label}</button>
+            onClick={() => { setTab(key); setError(null) }}><Icon name={icon} size={16} /><span>{label}</span></button>
         ))}
       </div>
 
@@ -88,7 +89,7 @@ export function ImportPage() {
                   setBusy(null)
                 }
               }}>
-                {busy === 'drive' ? 'Opening Google Drive…' : '📄 Open a Google Doc'}
+                <Icon name="file" /><span>{busy === 'drive' ? 'Opening Google Drive…' : 'Open a Google Doc'}</span>
               </button>
               <span className="hint">The app can only read the doc you pick.</span>
             </div>
@@ -105,7 +106,7 @@ export function ImportPage() {
             </button>
             <button className="btn" disabled={!text.trim() || !!busy} onClick={() => run('tidy', () => tidyText(text))}
               title="Uses AI to sort messy text into ingredients and steps">
-              {busy === 'tidy' ? 'Tidying…' : '✨ Tidy with AI'}
+              <Icon name="sparkle" /><span>{busy === 'tidy' ? 'Tidying…' : 'Tidy with AI'}</span>
             </button>
           </div>
         </div>
@@ -133,16 +134,16 @@ export function ImportPage() {
                 <img src={URL.createObjectURL(f)} alt="" />
                 <div className="photo-tile-actions">
                   <span />
-                  <button type="button" onClick={() => setCards((c) => c.filter((_, j) => j !== i))} aria-label="Remove photo">✕</button>
+                  <button type="button" onClick={() => setCards((c) => c.filter((_, j) => j !== i))} aria-label="Remove photo"><Icon name="x" size={14} /></button>
                   <span />
                 </div>
               </div>
             ))}
             {cards.length < 3 && (
               <>
-                <button type="button" className="photo-add" onClick={() => cardInput.current?.click()}>📷 Take photo</button>
+                <button type="button" className="photo-add" onClick={() => cardInput.current?.click()}><Icon name="camera" size={22} /><span>Take photo</span></button>
                 <button type="button" className="photo-add" onClick={() => libraryInput.current?.click()}>
-                  🖼 {scanKind === 'screenshot' ? 'Choose screenshots' : 'Choose from photos'}
+                  <Icon name="image" size={22} /><span>{scanKind === 'screenshot' ? 'Choose screenshots' : 'Choose from photos'}</span>
                 </button>
               </>
             )}

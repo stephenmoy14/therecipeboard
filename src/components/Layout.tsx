@@ -62,7 +62,7 @@ export function Layout() {
     <div className="app">
       <header className="topbar">
         <button className="icon-btn menu-btn" aria-label="Open menu" onClick={() => setOpen(true)}>
-          ☰
+          <Icon name="menu" size={22} />
         </button>
         <Link to="/" className="brand">The Recipe Board</Link>
       </header>

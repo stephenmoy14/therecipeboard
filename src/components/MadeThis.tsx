@@ -9,6 +9,7 @@ import { Avatar } from './Avatar'
 import { Modal } from './Modal'
 import { ReportButton } from './ReportButton'
 import { toast } from './Toast'
+import { Icon } from './Icon'
 
 // "I made this": photos from anyone who can see the recipe, shown apart from
 // the owner's gallery. Uploader or recipe owner can delete.
@@ -78,7 +79,7 @@ export function MadeThis({ recipe, onChanged }: { recipe: RecipeWithPhotos; onCh
         {user && (
           <>
             <button className="btn" onClick={() => input.current?.click()} disabled={uploading}>
-              {uploading ? 'Uploading…' : '📷 I made this'}
+              <Icon name="camera" /><span>{uploading ? 'Uploading…' : 'I made this'}</span>
             </button>
             <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => upload(e.target.files)} />
           </>
